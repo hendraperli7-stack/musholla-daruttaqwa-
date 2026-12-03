@@ -291,6 +291,21 @@ const D=[
  tugas:['Menyusun jadwal pengajian mingguan dan bulanan',
   'Mengundang dan mengatur guru / ustadz',
   'Mencatat kehadiran jamaah dan perkembangan santri TPA']},
+{id:'tpa',tab:'TPA Daruttaqwa',judul:'Struktur TPA Daruttaqwa',sub:'Taman Pendidikan Al-Qur\\'an Daruttaqwa: tempat anak-anak belajar mengaji, dari Iqro sampai Al-Qur\\'an, beserta doa harian dan praktik ibadah.',
+ atas:[['Pelindung','Ketua Pengurus Musholla'],['Penasehat','Guru / ustadz pembina']],
+ inti:[['Kepala TPA','Memimpin dan mengatur seluruh kegiatan belajar mengajar TPA'],['Wakil Kepala TPA','Membantu dan mewakili kepala TPA']],
+ adm:[['Sekretaris','Pendaftaran santri, absensi, rapor, dan arsip'],['Bendahara','Infaq santri, honor ustadz/ustadzah, dan laporan keuangan TPA']],
+ seksi:[['Ustadz / Ustadzah Kelas Iqro','Mengajar santri tingkat Iqro jilid 1 sampai 6',3],
+  ['Ustadz / Ustadzah Kelas Al-Qur\\'an','Mengajar santri yang sudah membaca Al-Qur\\'an, tajwid dan tahsin',2],
+  ['Ustadz / Ustadzah Tahfidz','Bimbingan hafalan juz amma dan surat pendek',2],
+  ['Seksi Kurikulum & Evaluasi','Jadwal pelajaran, materi doa harian, ujian kenaikan jilid',2],
+  ['Seksi Kesantrian','Data santri, kedisiplinan, dan kegiatan santri',2],
+  ['Seksi Humas & Wali Santri','Komunikasi dengan orang tua / wali santri',2],
+  ['Seksi Perlengkapan','Buku Iqro, Al-Qur\\'an, meja belajar, papan tulis',2]],
+ tugas:['Menyelenggarakan belajar mengaji anak-anak secara rutin dan terjadwal',
+  'Mencatat perkembangan bacaan setiap santri dan melaporkannya kepada wali santri',
+  'Mengadakan ujian kenaikan jilid dan wisuda / khataman santri',
+  'Mengelola infaq santri dan honor pengajar secara terbuka']},
 {id:'fardu-kifayah',tab:'Fardu Kifayah',judul:'Susunan Pengurus Fardu Kifayah',sub:'Kerukunan Warga RT 12 RW 03, Kelurahan Basirih Hilir. Ditetapkan di Basirih Hilir, 1 September 2026, oleh Ketua RT (H. Madin) dan Ketua Fardu Kifayah (Kusnadi).',
  atas:[['Pelindung / Pembina','Ketua RT / Lurah / Tokoh Masyarakat',4,['H. Madin (Ketua RT 12)','H. Wahab HD','H. Ahmad Sarkawi (Kai Ete)','Gusti Ardiansyah']]],
  inti:[['Ketua Fardu Kifayah','Bertanggung jawab mengkoordinasikan seluruh kegiatan pengurusan jenazah',1,['Kusnadi']],
@@ -317,10 +332,12 @@ const KAT={
   keluar:['Konsumsi','Penceramah / qori','Dekorasi & perlengkapan','Hadiah lomba','Lainnya']},
  pengajian:{masuk:['Kas majelis','Infaq jamaah','Donatur','Lainnya'],
   keluar:['Honor guru / ustadz','Konsumsi pengajian','Kitab & perlengkapan','TPA / TPQ','Lainnya']},
+ tpa:{masuk:['Infaq / SPP santri','Pendaftaran santri baru','Donatur','Lainnya'],
+  keluar:['Honor ustadz / ustadzah','Buku Iqro & Al-Qur\\'an','Wisuda / khataman santri','Hadiah & kegiatan santri','Perlengkapan belajar','Lainnya']},
  'fardu-kifayah':{masuk:['Iuran anggota','Sumbangan duka','Kas kerukunan','Lainnya'],
   keluar:['Kain kafan & perlengkapan jenazah','Pemakaman / liang lahat','Santunan keluarga duka','Peralatan (keranda, papan)','Lainnya']}};
 const KAS={pengurus:'Kas Pengurus Musholla',pembangunan:'Kas Panitia Pembangunan',phbi:'Kas Panitia PHBI',
- pengajian:'Kas Majelis Pengajian','fardu-kifayah':'Kas Fardu Kifayah'};
+ pengajian:'Kas Majelis Pengajian',tpa:'Kas TPA Daruttaqwa','fardu-kifayah':'Kas Fardu Kifayah'};
 const TABS=[...D.map(d=>({id:d.id,tab:d.tab})),{id:'keuangan',tab:'Laporan Keuangan'}];
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
