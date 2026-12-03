@@ -1,0 +1,12 @@
+{
+  // Konfigurasi Cloudflare Worker - Musholla Daruttaqwa
+  "name": "musholladaruttaqwa",
+  "main": "index.js",
+  "compatibility_date": "2025-09-01",
+  "kv_namespaces": [
+    { "binding": "DATA", "id": "0e09dbb3c05e4c13a3716d3e095bb942" }
+  ],
+  // Jangan hapus variabel ADMIN / ADMIN_PASSWORD yang diatur di dashboard
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}
