@@ -504,10 +504,10 @@ async function api(path,opt={}){
  return j;
 }
 async function load(){
- try{const j=await api('/api/data');SRV=j.struktur||{};LAP=j.laporan||[];KEG=j.kegiatan||[];SET=j.setelan||{};KKN=j.jumlahKK||0;online=true;err=''}
+ try{const j=await api('/api/data');SRV=j.struktur||{};LAP=j.laporan||[];KEG=j.kegiatan||[];SET=j.setelan||{};KKN=j.jumlahKK||0;SANN=j.jumlahSantri||0;online=true;err=''}
  catch(e){online=false;err=e.message}
  render();
- if(isAdm()){loadAnggota();loadDok()}
+ if(isAdm()){loadAnggota();loadDok();loadSantri()}
 }
 const say=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>t.classList.remove('on'),2200)};
 
@@ -525,7 +525,7 @@ const box=(d,[j,ket,n=1,def],cls='')=>{
 const allPos=d=>[...d.atas,...d.inti,...d.adm,...d.seksi];
 function viewStruktur(d){
  return \`<div class="head"><div><h2>\${esc(d.judul)}</h2><p class="sub">\${esc(d.sub)}</p></div>
- <div class="tools"><button class="pri" id="copy">Salin struktur</button><a class="btn" href="#keuangan-\${d.id}">Lihat \${esc(KAS[d.id].toLowerCase())}</a>
+ <div class="tools"><button class="pri" id="copy">Salin struktur</button><a class="btn" href="#keuangan-\${d.id}">Lihat \${esc(KAS[d.id].toLowerCase())}</a>\${d.id==='fardu-kifayah'?'<button data-scroll="daftar">Daftar anggota</button>':d.id==='tpa'?'<button data-scroll="daftar">Daftar santri</button>':''}
  \${isAdm()?\`<button id="savS">Simpan perubahan</button><button id="rstS">Kembalikan nama awal</button>\`:''}</div></div>
  <div class="tree">
   <div class="lvl">\${d.atas.map(x=>box(d.id,x,'top')).join('')}</div><div class="stem"></div>
@@ -642,7 +642,7 @@ const tglNum=s=>{const [y,m,d]=String(s).split('-');return d?\`\${d}/\${m}/\${y}
 async function loadAnggota(){if(!isAdm())return;
  try{const j=await api('/api/anggota');ANG=j.anggota||[];angErr=''}
  catch(e){angErr=e.message;if(e.status===401){logout();return}}
- if($('view').dataset.id==='anggota')render()}
+ if(['anggota','fardu-kifayah'].includes($('view').dataset.id))render()}
 const angAll=()=>(ANG||[]).slice().sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||String(a.dibuat).localeCompare(String(b.dibuat)));
 function angList(){
  const all=angAll(),no=new Map(all.map((x,i)=>[x.id,i+1]));
@@ -754,7 +754,8 @@ const TIL={pengurus:'mosque',pembangunan:'bricks',phbi:'clip',pengajian:'book',t
 const KKAT=['Pengajian','PHBI','Pembangunan','TPA','Fardu Kifayah','Rapat','Lainnya'];
 const JENIS_DOK=['Surat masuk','Surat keluar','Proposal','SK / Keputusan','Notulen rapat','Lainnya'];
 const DEF={nama:'Yayasan Nur Asyifa Basirih Hilir',alamat:'RT 12 RW 03, Basirih Hilir',email:'musholladaruttaqwabasirihhilir@gmail.com',telepon:'',tentang:'',santri:0,progres:0};
-let KEG=[],SET={},KKN=0,DOK=null,dokErr='',DFILE=null;
+let KEG=[],SET={},KKN=0,SANN=0,DOK=null,dokErr='',DFILE=null,SAN=null,SEDIT=null,SQ='',sanErr='';
+const KELAS=['Iqro 1','Iqro 2','Iqro 3','Iqro 4','Iqro 5','Iqro 6','Al-Qur\\'an','Tahfidz','Lainnya'];
 let OPEN={profil:true,keu:false},KQ={kat:'semua',q:''},KEDIT=null,LF={kas:'semua',bulan:'semua'};
 const S=()=>({...DEF,...SET});
 const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -783,7 +784,7 @@ function viewBeranda(){
  const bulanIni=KEG.filter(k=>bulanKey(k.tanggal)===now.slice(0,7)).length;
  const st=[
   ['#anggota','Anggota',\`\${KKN} KK\`,'users','linear-gradient(135deg,#3b8cff,#1d5fe0)'],
-  ['#tpa','Santri TPA',\`\${s.santri||0} Santri\`,'book','linear-gradient(135deg,#9a5de6,#6d35c2)'],
+  ['#tpa','Santri TPA',\`\${SANN||s.santri||0} Santri\`,'book','linear-gradient(135deg,#9a5de6,#6d35c2)'],
   ['#kegiatan','Kegiatan Bulan Ini',\`\${bulanIni} Kegiatan\`,'calok','linear-gradient(135deg,#27b86b,#128a4b)'],
   ['#keuangan','Saldo Kas',rp(masuk-keluar),'coins','linear-gradient(135deg,#f5b52f,#d98a10)'],
   ['#pembangunan','Progres Pembangunan',\`\${s.progres||0} %\`,'build','linear-gradient(135deg,#1fbfae,#0f8f84)']];
@@ -964,11 +965,52 @@ function viewPengaturan(){
   <form id="sf" style="margin-top:12px"><div class="form" style="border:0;padding:0;margin:0;max-width:560px"><div class="row2">
    <label><span>Jumlah santri TPA</span><input class="f" id="ssn" inputmode="numeric" value="\${s.santri||0}"></label>
    <label><span>Progres pembangunan (%)</span><input class="f" id="spr" inputmode="numeric" value="\${s.progres||0}"></label></div></div>
-   <p class="note" style="margin:0 0 12px">Jumlah anggota dihitung otomatis dari Daftar Anggota. Saldo dan kegiatan dihitung dari laporan dan jadwal.</p>
+   <p class="note" style="margin:0 0 12px">Jumlah santri otomatis mengikuti Daftar Santri jika sudah diisi; kolom ini hanya dipakai kalau daftarnya masih kosong. Jumlah anggota dihitung otomatis dari Daftar Anggota. Saldo dan kegiatan dihitung dari laporan dan jadwal.</p>
    <button class="pri" type="submit" id="ssub">Simpan angka</button></form></section>
  <section class="card" style="margin-top:14px"><h3>\${ic('dl')}Cadangan data</h3>
   <div class="srow"><div><b>Unduh cadangan seluruh data</b><small>Berkas JSON berisi struktur, laporan, kegiatan, anggota, dan daftar dokumen (tanpa foto).</small></div><button id="cadang">Unduh cadangan</button></div></section>\`:''}\`;
 }
+
+/* ---------- daftar santri TPA (khusus pengurus) ---------- */
+async function loadSantri(){if(!isAdm())return;
+ try{const j=await api('/api/santri');SAN=j.santri||[];sanErr=''}catch(e){sanErr=e.message;if(e.status===401){logout();return}}
+ if(view.dataset.id==='tpa')render()}
+const santriAll=()=>(SAN||[]).slice().sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||String(a.dibuat).localeCompare(String(b.dibuat)));
+function santriList(){
+ const all=santriAll(),no=new Map(all.map((x,i)=>[x.id,i+1]));
+ const q=SQ.trim().toLowerCase();const list=q?all.filter(x=>(x.nama+' '+(x.wali||'')+' '+x.kelas+' '+(x.keterangan||'')).toLowerCase().includes(q)):all;
+ if(!list.length)return \`<div class="empty">\${all.length?'Tidak ada santri yang cocok.':'Belum ada santri. Isi formulir di atas untuk menambah santri pertama.'}</div>\`;
+ return \`<table class="tbl stack"><thead><tr><th>No</th><th>Tgl daftar</th><th>Nama santri</th><th>Orang tua / wali</th><th>Kelas</th><th class="r">Infaq / SPP</th><th>Aksi</th></tr></thead><tbody>
+ \${list.map(x=>\`<tr><td data-l="No">\${no.get(x.id)}</td><td data-l="Tgl daftar">\${esc(tglNum(x.tanggal))}</td>
+  <td data-l="Nama santri"><b>\${esc(x.nama)}</b>\${x.keterangan?\`<br><small>\${esc(x.keterangan)}</small>\`:''}</td>
+  <td data-l="Wali">\${esc(x.wali||'-')}\${x.hp?\`<br><small><a href="tel:\${esc(x.hp.replace(/[^\\d+]/g,''))}">\${esc(x.hp)}</a></small>\`:''}</td>
+  <td data-l="Kelas">\${esc(x.kelas)}</td><td data-l="Infaq / SPP" class="r">\${x.iuran?rp(x.iuran):'-'}</td>
+  <td data-l="Aksi"><div class="acts"><button class="mini" data-sedit="\${esc(x.id)}">Ubah</button><button class="mini del" data-sdel="\${esc(x.id)}">Hapus</button></div></td></tr>\`).join('')}</tbody></table>\`;
+}
+function viewSantri(){
+ const head=\`<div class="head" style="margin-top:36px"><div><h2>Daftar Santri</h2><p class="sub">Data santri TPA Daruttaqwa: nama, orang tua atau wali, kelas, dan infaq. Hanya bisa dibuka oleh pengurus karena berisi data anak.</p></div>
+  \${isAdm()&&SAN?'<div class="tools"><button class="pri" id="scopy">Salin daftar</button><button id="scsv">Unduh CSV</button></div>':''}</div>\`;
+ if(!isAdm())return \`<div id="daftar">\${head}<div class="empty lock">Daftar santri berisi data anak, jadi hanya pengurus yang bisa membukanya.<br><br><button class="pri" id="alogin">Masuk pengurus</button></div></div>\`;
+ if(!SAN)return \`<div id="daftar">\${head}<div class="empty">\${sanErr?esc(sanErr):'Memuat daftar santri…'}</div></div>\`;
+ const all=santriAll(),e=SEDIT&&all.find(x=>x.id===SEDIT);
+ const perKelas=KELAS.map(k=>[k,all.filter(x=>x.kelas===k).length]).filter(a=>a[1]);
+ return \`<div id="daftar">\${head}
+ <div class="sum"><div class="stat big"><small>Jumlah santri</small><b>\${all.length} Santri</b></div>
+  <div class="stat"><small>Total infaq / SPP bulanan</small><b class="v-in">\${rp(all.reduce((s,x)=>s+(+x.iuran||0),0))}</b></div>
+  <div class="stat"><small>Per kelas</small><b style="font-size:15px;white-space:normal;line-height:1.5">\${perKelas.length?perKelas.map(a=>esc(a[0])+': '+a[1]).join(' · '):'-'}</b></div></div>
+ <form class="form" id="sf2"><h3>\${e?'Ubah data santri':'Tambah santri'}</h3>
+  <div class="row2"><label><span>Tanggal daftar</span><input class="f" type="date" id="stg" value="\${esc(e?e.tanggal:today())}" required></label>
+   <label><span>Kelas / jilid</span><select id="skl">\${KELAS.map(k=>\`<option \${e&&e.kelas===k?'selected':''}>\${esc(k)}</option>\`).join('')}</select></label></div>
+  <label><span>Nama santri</span><input class="f" id="snm" maxlength="100" value="\${esc(e?e.nama:'')}" required></label>
+  <div class="row2"><label><span>Nama orang tua / wali</span><input class="f" id="swl" maxlength="100" value="\${esc(e?e.wali||'':'')}"></label>
+   <label><span>No. HP wali (opsional)</span><input class="f" id="shp" inputmode="tel" maxlength="30" value="\${esc(e?e.hp||'':'')}"></label></div>
+  <div class="row2"><label><span>Infaq / SPP per bulan (Rp)</span><input class="f" id="siu" inputmode="numeric" value="\${e&&e.iuran?(+e.iuran).toLocaleString('id-ID'):''}" placeholder="contoh: 10.000"></label>
+   <label><span>Keterangan (opsional)</span><input class="f" id="skt" maxlength="200" value="\${esc(e?e.keterangan||'':'')}" placeholder="contoh: umur 8 tahun"></label></div>
+  <div class="tools"><button class="pri" type="submit" id="ssub2">\${e?'Simpan perubahan':'Simpan santri'}</button>\${e?'<button type="button" id="sbatal">Batal</button>':''}</div></form>
+ <div class="filt"><label style="flex:1 1 220px">Cari santri<input class="f" id="sq" value="\${esc(SQ)}" placeholder="Nama santri, wali, kelas…"></label></div>
+ <div id="slist">\${santriList()}</div></div>\`;
+}
+const viewStrukturX=d=>viewStruktur(d)+(d.id==='fardu-kifayah'?\`<div id="daftar" style="margin-top:36px">\${viewAnggota()}</div>\`:d.id==='tpa'?viewSantri():'');
 
 view.addEventListener('input',e=>{const i=e.target;
  if(i.dataset.k){const d=D.find(x=>x.id===view.dataset.id),[,j]=i.dataset.k.split('|'),p=allPos(d).find(p=>p[0]===j);
@@ -1063,18 +1105,19 @@ function renderTop(){
 function render(){
  const r=route();
  if(ANG)KKN=ANG.length;
+ if(SAN)SANN=SAN.length;
  renderSide(r);renderTop();
  $('msg').innerHTML=!online&&err?\`<div class="banner">Data online belum tersambung: \${esc(err)}. Struktur di bawah memakai data awal.</div>\`:'';
  view.dataset.id=r.id;
  const V={beranda:viewBeranda,yayasan:viewYayasan,kegiatan:viewKegiatan,'keuangan-ringkasan':viewRingkasan,keuangan:viewKeuangan,anggota:viewAnggota,laporan:viewLaporan,dokumen:viewDokumen,pengaturan:viewPengaturan};
- view.innerHTML=ORD.includes(r.id)?viewStruktur(D.find(d=>d.id===r.id)):(V[r.id]||viewBeranda)();
+ view.innerHTML=ORD.includes(r.id)?viewStrukturX(D.find(d=>d.id===r.id)):(V[r.id]||viewBeranda)();
  if(r.id==='beranda'&&$('hero'))$('hero').innerHTML=$('tpl-hero').innerHTML;
  FOTO=[];
 }
 function tutupPop(){document.querySelectorAll('.pop.on').forEach(p=>p.classList.remove('on'));$('bell').setAttribute('aria-expanded','false');$('usr').setAttribute('aria-expanded','false')}
 const tutupSide=()=>{$('side').classList.remove('open');$('scrim').classList.remove('on')};
 function bukaLogin(){tutupPop();tutupSide();$('pwerr').textContent='';$('pw').value='';$('lg').classList.add('on');$('pw').focus()}
-function logout(){PW='';try{sessionStorage.removeItem('mdt-admin')}catch(e){}W={};ANG=null;AEDIT=null;DOK=null;KEDIT=null;render()}
+function logout(){PW='';try{sessionStorage.removeItem('mdt-admin')}catch(e){}W={};ANG=null;AEDIT=null;DOK=null;SAN=null;SEDIT=null;KEDIT=null;render()}
 function aksiAkun(){tutupPop();tutupSide();if(isAdm()){logout();say('Anda sudah keluar')}else bukaLogin()}
 let ajak=null;
 const mandiri=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -1111,6 +1154,7 @@ function cari(q){
  KEG.filter(k=>(k.judul+' '+(k.pemateri||'')+' '+(k.tempat||'')).toLowerCase().includes(q)).forEach(k=>add('Kegiatan',\`\${k.judul} — \${tglID(k.tanggal)}\`,'#kegiatan'));
  LAP.filter(x=>(x.uraian+' '+x.kategori+' '+(x.catatan||'')).toLowerCase().includes(q)).forEach(x=>add('Transaksi',\`\${x.uraian} — \${rp(x.jumlah)} (\${LBL[unitOf(x)]||''})\`,'#keuangan-'+unitOf(x)));
  if(isAdm()){(ANG||[]).filter(a=>(a.nama+' '+(a.keterangan||'')).toLowerCase().includes(q)).forEach(a=>add('Anggota',a.nama,'#anggota'));
+  (SAN||[]).filter(a=>(a.nama+' '+(a.wali||'')).toLowerCase().includes(q)).forEach(a=>add('Santri',\`\${a.nama} — \${a.kelas}\`,'#tpa'));
   (DOK||[]).filter(d=>(d.judul+' '+(d.nomor||'')+' '+(d.keterangan||'')).toLowerCase().includes(q)).forEach(d=>add('Dokumen',d.judul,'#dokumen'))}
  return out;
 }
@@ -1131,6 +1175,8 @@ $('gsr').addEventListener('click',e=>{if(e.target.closest('a')){$('gsr').classLi
 /* ---------- aksi di halaman ---------- */
 view.addEventListener('input',e=>{const i=e.target;
  if(i.id==='kq'){KQ.q=i.value;$('klist').innerHTML=kList()}
+ if(i.id==='sq'){SQ=i.value;$('slist').innerHTML=santriList()}
+ if(i.id==='siu'){const n=i.value.replace(/\\D/g,'');i.value=n?(+n).toLocaleString('id-ID'):''}
  if(i.id==='ssn'||i.id==='spr')i.value=i.value.replace(/\\D/g,'');
 });
 view.addEventListener('change',async e=>{const i=e.target;
@@ -1154,6 +1200,10 @@ view.addEventListener('submit',async e=>{const f=e.target.id;
   const body={judul:$('kjd').value.trim(),tanggal:$('ktg').value,jam:$('kjm').value,kategori:$('kkt').value,pemateri:$('kpm').value.trim(),tempat:$('ktp').value.trim(),catatan:$('kct').value.trim()};
   const j=await api('/api/kegiatan'+(KEDIT?'/'+encodeURIComponent(KEDIT):''),{method:KEDIT?'PUT':'POST',body:JSON.stringify(body)});
   KEG=j.kegiatan;say(KEDIT?'Kegiatan diperbarui':'Kegiatan tersimpan');KEDIT=null;render()});
+ if(f==='sf2')return kirim($('ssub2'),async()=>{
+  const body={tanggal:$('stg').value,kelas:$('skl').value,nama:$('snm').value.trim(),wali:$('swl').value.trim(),hp:$('shp').value.trim(),iuran:+$('siu').value.replace(/\\D/g,''),keterangan:$('skt').value.trim()};
+  const j=await api('/api/santri'+(SEDIT?'/'+encodeURIComponent(SEDIT):''),{method:SEDIT?'PUT':'POST',body:JSON.stringify(body)});
+  SAN=j.santri;say(SEDIT?'Data santri diperbarui':'Santri tersimpan');SEDIT=null;render()});
  if(f==='yf')return kirim($('ysub'),async()=>{
   const j=await api('/api/setelan',{method:'PUT',body:JSON.stringify({nama:$('ynm').value,alamat:$('yal').value,email:$('yem').value,telepon:$('ytl').value,tentang:$('yta').value})});
   SET=j.setelan;say('Profil yayasan tersimpan');render()});
@@ -1166,6 +1216,16 @@ view.addEventListener('submit',async e=>{const f=e.target.id;
   DOK=j.dokumen;DFILE=null;say('Dokumen tersimpan');render()});
 });
 view.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.scroll){const el=$(t.dataset.scroll);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(t.dataset.sedit){SEDIT=t.dataset.sedit;render();$('sf2').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(t.id==='sbatal'){SEDIT=null;render();return}
+ if(t.dataset.sdel){if(!confirmBtn(t))return;t.disabled=true;
+  try{const j=await api('/api/santri/'+encodeURIComponent(t.dataset.sdel),{method:'DELETE'});SAN=j.santri;if(SEDIT===t.dataset.sdel)SEDIT=null;say('Santri dihapus');render()}
+  catch(er){say(er.message);t.disabled=false;if(er.status===401)logout()}return}
+ if(t.id==='scopy'){const a=santriAll();salin(\`*DAFTAR SANTRI TPA DARUTTAQWA*\\nBasirih Hilir\\n\\n\`+a.map((x,i)=>\`\${i+1}. \${x.nama} (\${x.kelas})\${x.wali?' - wali: '+x.wali:''}\`).join('\\n')+\`\\n\\nJumlah: \${a.length} santri\`);return}
+ if(t.id==='scsv'){const rows=[['No','Tanggal daftar','Nama santri','Orang tua / wali','No HP','Kelas','Infaq / SPP','Keterangan']];
+  santriAll().forEach((x,i)=>rows.push([i+1,tglNum(x.tanggal),x.nama,x.wali||'',x.hp||'',x.kelas,x.iuran||'',x.keterangan||'']));
+  unduh(csvIsi(rows),'daftar-santri-tpa-daruttaqwa.csv','text/csv');return}
  if(t.dataset.kedit){KEDIT=t.dataset.kedit;render();$('kf').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(t.id==='kbatal'){KEDIT=null;render();return}
  if(t.dataset.kdel){if(!confirmBtn(t))return;t.disabled=true;
@@ -1199,7 +1259,7 @@ view.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t
 $('lgx').onclick=()=>$('lg').classList.remove('on');
 $('lgf').addEventListener('submit',async e=>{e.preventDefault();const old=PW;PW=$('pw').value;
  try{await api('/api/cek',{method:'POST'});try{sessionStorage.setItem('mdt-admin',PW)}catch(_){}
-  $('lg').classList.remove('on');say('Berhasil masuk');render();loadAnggota();loadDok()}
+  $('lg').classList.remove('on');say('Berhasil masuk');render();loadAnggota();loadDok();loadSantri()}
  catch(er){PW=old;$('pwerr').textContent=er.status===401?'Kata sandi salah':er.message}});
 const tutup=()=>{$('lb').classList.remove('on');$('lbimg').removeAttribute('src')};
 $('lb').addEventListener('click',e=>{if(e.target.id!=='lbimg')tutup()});
@@ -1207,7 +1267,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){tutup();$('lg').classList.re
 addEventListener('hashchange',()=>{const r=route();
  if(inProf(r))OPEN.profil=true;if(inKeu(r)||r.id==='keuangan')OPEN.keu=true;
  tutupSide();tutupPop();render();scrollTo(0,0);
- if(r.id==='anggota'&&isAdm()&&!ANG)loadAnggota();
+ if((r.id==='anggota'||r.id==='fardu-kifayah')&&isAdm()&&!ANG)loadAnggota();
+ if(r.id==='tpa'&&isAdm()&&!SAN)loadSantri();
  if(r.id==='dokumen'&&isAdm()&&!DOK)loadDok()});
 
 /* ---------- pasang sebagai aplikasi & mulai ---------- */
@@ -1666,7 +1727,8 @@ export default {
           laporan: await ambil(env, "laporan", []),
           kegiatan: await ambil(env, "kegiatan", []),
           setelan: await ambil(env, "setelan", {}),
-          jumlahKK: ang.length
+          jumlahKK: ang.length,
+          jumlahSantri: (await ambil(env, "santri", [])).length
         });
       }
 
@@ -1807,6 +1869,59 @@ export default {
         });
       }
 
+      // ---- daftar santri TPA (khusus pengurus) ----
+      if (path === "/api/santri" && method === "GET") {
+        return json({ santri: await ambil(env, "santri", []) });
+      }
+
+      if (path === "/api/santri" && method === "POST") {
+        const b = await request.json();
+        const nama = teks(b.nama, 100);
+        if (!nama) return json({ error: "Nama santri wajib diisi" }, 400);
+        const santri = await ambil(env, "santri", []);
+        santri.push({
+          id: crypto.randomUUID(),
+          tanggal: tglValid(b.tanggal),
+          nama,
+          wali: teks(b.wali, 100),
+          kelas: teks(b.kelas, 40) || "Iqro 1",
+          hp: teks(b.hp, 30),
+          iuran: Math.max(0, Math.round(Number(b.iuran) || 0)),
+          keterangan: teks(b.keterangan, 200),
+          dibuat: new Date().toISOString()
+        });
+        await env.DATA.put("santri", JSON.stringify(santri));
+        return json({ ok: true, santri });
+      }
+
+      if (path.startsWith("/api/santri/") && method === "PUT") {
+        const id = decodeURIComponent(path.slice(12));
+        const b = await request.json();
+        const santri = await ambil(env, "santri", []);
+        const x = santri.find((a) => a.id === id);
+        if (!x) return json({ error: "Santri tidak ditemukan" }, 404);
+        const nama = teks(b.nama, 100);
+        if (!nama) return json({ error: "Nama santri wajib diisi" }, 400);
+        x.nama = nama;
+        x.tanggal = tglValid(b.tanggal);
+        x.wali = teks(b.wali, 100);
+        x.kelas = teks(b.kelas, 40) || "Iqro 1";
+        x.hp = teks(b.hp, 30);
+        x.iuran = Math.max(0, Math.round(Number(b.iuran) || 0));
+        x.keterangan = teks(b.keterangan, 200);
+        await env.DATA.put("santri", JSON.stringify(santri));
+        return json({ ok: true, santri });
+      }
+
+      if (path.startsWith("/api/santri/") && method === "DELETE") {
+        const id = decodeURIComponent(path.slice(12));
+        const santri = await ambil(env, "santri", []);
+        if (!santri.some((a) => a.id === id)) return json({ error: "Santri tidak ditemukan" }, 404);
+        const sisa = santri.filter((a) => a.id !== id);
+        await env.DATA.put("santri", JSON.stringify(sisa));
+        return json({ ok: true, santri: sisa });
+      }
+
       // ---- cadangan seluruh data (tanpa foto) ----
       if (path === "/api/cadangan" && method === "GET") {
         return json({
@@ -1816,6 +1931,7 @@ export default {
           kegiatan: await ambil(env, "kegiatan", []),
           setelan: await ambil(env, "setelan", {}),
           anggota: await ambil(env, "anggota", []),
+          santri: await ambil(env, "santri", []),
           dokumen: await ambil(env, "dokumen", [])
         });
       }
