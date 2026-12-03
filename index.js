@@ -128,6 +128,19 @@ select,input.f,textarea{font:16px "Plus Jakarta Sans",sans-serif;color:var(--ink
 .item .fotos button{padding:0;border:0;min-height:0;background:none;border-radius:8px;overflow:hidden}
 .item .fotos img{width:84px;height:84px;object-fit:cover;display:block;border-radius:8px;border:1px solid var(--line)}
 .item .act{grid-column:1/-1;display:flex;justify-content:flex-end}
+.tbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl th,.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-size:14px;color:var(--mut);background:light-dark(#efe7d3,#18301f)}
+.tbl .r{text-align:right;white-space:nowrap}
+.tbl small{color:var(--mut)}
+.tbl .kosong{color:var(--mut);font-style:italic;font-size:14px}
+button.mini{min-height:36px;padding:0 12px;font-size:14px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.lock{max-width:560px;margin:0 auto}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}
+ .stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}
+ .stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut);font-size:14px}
+ .stack td.r{text-align:start}}
 .empty{text-align:center;color:var(--mut);padding:40px 16px;border:1px dashed var(--line);border-radius:14px}
 .note{font-size:13px;color:var(--mut);margin-top:14px}
 .ov{position:fixed;inset:0;background:#000c;z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
@@ -338,7 +351,7 @@ const KAT={
   keluar:['Kain kafan & perlengkapan jenazah','Pemakaman / liang lahat','Santunan keluarga duka','Peralatan (keranda, papan)','Lainnya']}};
 const KAS={pengurus:'Kas Pengurus Musholla',pembangunan:'Kas Panitia Pembangunan',phbi:'Kas Panitia PHBI',
  pengajian:'Kas Majelis Pengajian',tpa:'Kas TPA Daruttaqwa','fardu-kifayah':'Kas Fardu Kifayah'};
-const TABS=[...D.map(d=>({id:d.id,tab:d.tab})),{id:'keuangan',tab:'Laporan Keuangan'}];
+const TABS=[...D.map(d=>({id:d.id,tab:d.tab})),{id:'anggota',tab:'Daftar Anggota'},{id:'keuangan',tab:'Laporan Keuangan'}];
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const rp=n=>(n<0?'−':'')+'Rp '+Math.abs(Math.round(n||0)).toLocaleString('id-ID');
@@ -363,6 +376,7 @@ async function load(){
  try{const j=await api('/api/data');SRV=j.struktur||{};LAP=j.laporan||[];online=true;err=''}
  catch(e){online=false;err=e.message}
  render();
+ if(isAdm())loadAnggota();
 }
 const say=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>t.classList.remove('on'),2200)};
 
@@ -491,6 +505,88 @@ function kecilkan(file){return new Promise((ok,no)=>{
   ok(c.toDataURL('image/jpeg',.8))};
  img.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Foto tidak bisa dibaca'))};img.src=u})}
 
+/* ---------- daftar anggota (khusus pengurus) ---------- */
+let ANG=null,angErr='',AQ='',AEDIT=null,AFOTO=null;
+const tglNum=s=>{const [y,m,d]=String(s).split('-');return d?\`\${d}/\${m}/\${y}\`:s};
+async function loadAnggota(){if(!isAdm())return;
+ try{const j=await api('/api/anggota');ANG=j.anggota||[];angErr=''}
+ catch(e){angErr=e.message;if(e.status===401){logout();return}}
+ if($('view').dataset.id==='anggota')render()}
+const angAll=()=>(ANG||[]).slice().sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||String(a.dibuat).localeCompare(String(b.dibuat)));
+function angList(){
+ const all=angAll(),no=new Map(all.map((x,i)=>[x.id,i+1]));
+ const q=AQ.trim().toLowerCase();const list=q?all.filter(x=>(x.nama+' '+(x.keterangan||'')).toLowerCase().includes(q)):all;
+ if(!list.length)return \`<div class="empty">\${all.length?'Tidak ada nama yang cocok.':'Belum ada anggota. Isi formulir di atas untuk menambah anggota pertama.'}</div>\`;
+ return \`<table class="tbl stack"><thead><tr><th>No</th><th>Tgl/bulan/tahun</th><th>Nama kepala keluarga</th><th class="r">Iuran</th><th>Kartu Keluarga</th><th>Aksi</th></tr></thead><tbody>
+ \${list.map(x=>\`<tr><td data-l="No">\${no.get(x.id)}</td><td data-l="Tgl/bulan/tahun">\${esc(tglNum(x.tanggal))}</td>
+  <td data-l="Kepala keluarga"><b>\${esc(x.nama)}</b>\${x.keterangan?\`<br><small>\${esc(x.keterangan)}</small>\`:''}</td>
+  <td data-l="Iuran" class="r">\${x.iuran?rp(x.iuran):'-'}</td>
+  <td data-l="Kartu Keluarga">\${x.kk?\`<button class="mini" data-akk="\${esc(x.id)}">Lihat foto KK</button>\`:'<span class="kosong">Belum ada foto</span>'}</td>
+  <td data-l="Aksi"><div class="acts"><button class="mini" data-aedit="\${esc(x.id)}">Ubah</button><button class="mini del" data-adel="\${esc(x.id)}">Hapus</button></div></td></tr>\`).join('')}
+ </tbody></table>\`;
+}
+function viewAnggota(){
+ const ok=isAdm()&&ANG;
+ const head=\`<div class="head"><div><h2>Daftar Anggota</h2><p class="sub">Data kepala keluarga anggota, tanggal daftar, iuran, dan foto Kartu Keluarga. Hanya bisa dibuka oleh pengurus karena berisi data pribadi warga.</p></div>
+ \${ok?'<div class="tools"><button class="pri" id="acopy">Salin daftar</button><button id="acsv">Unduh CSV</button></div>':''}</div>\`;
+ if(!isAdm())return head+\`<div class="empty lock">Daftar anggota berisi data pribadi warga dan foto Kartu Keluarga, jadi hanya pengurus yang bisa membukanya.<br><br><button class="pri" id="alogin">Masuk pengurus</button></div>\`;
+ if(!ANG)return head+\`<div class="empty">\${angErr?esc(angErr):'Memuat daftar anggota…'}</div>\`;
+ const all=angAll(),tot=all.reduce((s,x)=>s+(+x.iuran||0),0),e=AEDIT&&all.find(x=>x.id===AEDIT);
+ return head+\`<div class="sum"><div class="stat big"><small>Jumlah kepala keluarga</small><b>\${all.length} KK</b></div>
+  <div class="stat"><small>Total iuran tercatat</small><b class="v-in">\${rp(tot)}</b></div>
+  <div class="stat"><small>Sudah ada foto KK</small><b>\${all.filter(x=>x.kk).length} / \${all.length}</b></div></div>
+ <form class="form" id="af"><h3>\${e?'Ubah data anggota':'Tambah anggota'}</h3>
+  <div class="row2">
+   <label><span>Tanggal daftar</span><input class="f" type="date" id="atg" value="\${esc(e?e.tanggal:today())}" required></label>
+   <label><span>Iuran (Rp)</span><input class="f" id="aiu" inputmode="numeric" value="\${e&&e.iuran?(+e.iuran).toLocaleString('id-ID'):''}" placeholder="contoh: 10.000"></label>
+  </div>
+  <label><span>Nama kepala keluarga</span><input class="f" id="anm" maxlength="100" value="\${esc(e?e.nama:'')}" required></label>
+  <label><span>Keterangan (opsional)</span><input class="f" id="akt" maxlength="200" value="\${esc(e?e.keterangan||'':'')}" placeholder="contoh: RT 12, 4 jiwa, no. HP"></label>
+  <label><span>Foto Kartu Keluarga\${e&&e.kk?' (kosongkan kalau tidak diganti)':''}</span><input class="f" type="file" id="akkf" accept="image/*"></label>
+  <div class="prev" id="aprev"></div>
+  <div class="tools" style="margin-top:14px"><button class="pri" type="submit" id="asub">\${e?'Simpan perubahan':'Simpan anggota'}</button>\${e?'<button type="button" id="abatal">Batal</button>':''}</div>
+ </form>
+ <div class="filt"><label style="flex:1 1 220px">Cari nama<input class="f" id="aq" value="\${esc(AQ)}" placeholder="Nama kepala keluarga…"></label></div>
+ <div id="alist">\${angList()}</div>\`;
+}
+$('view').addEventListener('input',e=>{const i=e.target;
+ if(i.id==='aiu'){const n=i.value.replace(/\\D/g,'');i.value=n?(+n).toLocaleString('id-ID'):''}
+ if(i.id==='aq'){AQ=i.value;$('alist').innerHTML=angList()}});
+$('view').addEventListener('change',async e=>{if(e.target.id!=='akkf')return;const f=e.target.files[0];
+ if(!f){AFOTO=null;$('aprev').innerHTML='';return}
+ $('aprev').textContent='Memproses foto…';
+ try{AFOTO=await kecilkan(f);$('aprev').innerHTML=\`<img src="\${AFOTO}" alt="Pratinjau foto KK">\`}catch(er){AFOTO=null;$('aprev').textContent=er.message}});
+$('view').addEventListener('submit',async e=>{if(e.target.id!=='af')return;e.preventDefault();
+ const b=$('asub');b.disabled=true;b.textContent='Menyimpan…';
+ const body={tanggal:$('atg').value,nama:$('anm').value.trim(),iuran:+$('aiu').value.replace(/\\D/g,''),keterangan:$('akt').value.trim(),
+  foto:AFOTO?AFOTO.split(',')[1]:null};
+ try{const j=await api('/api/anggota'+(AEDIT?'/'+encodeURIComponent(AEDIT):''),{method:AEDIT?'PUT':'POST',body:JSON.stringify(body)});
+  ANG=j.anggota;say(AEDIT?'Data anggota diperbarui':'Anggota tersimpan');AEDIT=null;AFOTO=null;render()}
+ catch(er){say(er.message);b.disabled=false;b.textContent=AEDIT?'Simpan perubahan':'Simpan anggota';if(er.status===401)logout()}});
+$('view').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='alogin'){$('lgbtn').click();return}
+ if(t.dataset.aedit){AEDIT=t.dataset.aedit;AFOTO=null;render();$('af').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(t.id==='abatal'){AEDIT=null;AFOTO=null;render();return}
+ if(t.dataset.akk){t.disabled=true;
+  try{const r=await fetch('/api/kk/'+encodeURIComponent(t.dataset.akk),{headers:{'x-admin':PW}});
+   if(!r.ok)throw new Error('Foto KK tidak bisa dibuka');
+   $('lbimg').src=URL.createObjectURL(await r.blob());$('lb').classList.add('on');$('lbx').focus()}
+  catch(er){say(er.message)}t.disabled=false;return}
+ if(t.dataset.adel){if(!t.dataset.c){t.dataset.c=1;t.textContent='Yakin? Tekan lagi';
+   setTimeout(()=>{if(t.isConnected){delete t.dataset.c;t.textContent='Hapus'}},3000);return}
+  t.disabled=true;try{const j=await api('/api/anggota/'+encodeURIComponent(t.dataset.adel),{method:'DELETE'});ANG=j.anggota;
+   if(AEDIT===t.dataset.adel)AEDIT=null;say('Anggota dihapus');render()}catch(er){say(er.message);t.disabled=false}return}
+ if(t.id==='acopy'){const all=angAll();
+  const txt=\`*DAFTAR ANGGOTA*\\nMusholla Daruttaqwa / Fardu Kifayah RT 12 Basirih Hilir\\n\\n\`+all.map((x,i)=>\`\${i+1}. \${tglNum(x.tanggal)} - \${x.nama}\${x.iuran?' - '+rp(x.iuran):''}\`).join('\\n')
+   +\`\\n\\nJumlah: \${all.length} KK\\nTotal iuran: \${rp(all.reduce((s,x)=>s+(+x.iuran||0),0))}\`;
+  try{await navigator.clipboard.writeText(txt);say('Daftar disalin (tanpa foto KK)')}catch(_){say('Gagal menyalin')}return}
+ if(t.id==='acsv'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['No','Tanggal daftar','Nama kepala keluarga','Iuran','Keterangan','Foto KK']].concat(angAll().map((x,i)=>[i+1,tglNum(x.tanggal),x.nama,x.iuran||'',x.keterangan||'',x.kk?'Ada':'Belum']));
+  const bl=new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\\r\\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='daftar-anggota-musholla-daruttaqwa.csv';
+  document.body.appendChild(a);a.click();a.remove();return}
+});
+
 /* ---------- tampilan ---------- */
 const tabs=$('tabs'),view=$('view');
 function render(){
@@ -502,7 +598,7 @@ function render(){
  $('msg').innerHTML=(!online&&err?\`<div class="banner">Data online belum tersambung: \${esc(err)}. Struktur di bawah memakai data awal.</div>\`:'')
   +(isAdm()?\`<div class="adminbar"><span>Anda masuk sebagai pengurus. Perubahan yang disimpan langsung terlihat oleh semua orang.</span></div>\`:'');
  view.dataset.id=t.id;
- view.innerHTML=t.id==='keuangan'?viewKeuangan():viewStruktur(D.find(d=>d.id===t.id));
+ view.innerHTML=t.id==='keuangan'?viewKeuangan():t.id==='anggota'?viewAnggota():viewStruktur(D.find(d=>d.id===t.id));
  FOTO=[];
 }
 view.addEventListener('input',e=>{const i=e.target;
@@ -553,14 +649,14 @@ view.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t
    for(const k of Object.keys(body))delete W[k];say(t.id==='rstS'?'Nama awal dikembalikan':'Struktur tersimpan');render()}
   catch(er){say(er.message);t.disabled=false;if(er.status===401)logout()}}
 });
-function logout(){PW='';try{sessionStorage.removeItem('mdt-admin')}catch(e){}W={};render()}
+function logout(){PW='';try{sessionStorage.removeItem('mdt-admin')}catch(e){}W={};ANG=null;AEDIT=null;render()}
 tabs.addEventListener('click',e=>{if(e.target.id!=='lgbtn')return;
  if(isAdm()){logout();say('Anda sudah keluar');return}
  $('pwerr').textContent='';$('pw').value='';$('lg').classList.add('on');$('pw').focus()});
 $('lgx').onclick=()=>$('lg').classList.remove('on');
 $('lgf').addEventListener('submit',async e=>{e.preventDefault();const old=PW;PW=$('pw').value;
  try{await api('/api/cek',{method:'POST'});try{sessionStorage.setItem('mdt-admin',PW)}catch(_){}
-  $('lg').classList.remove('on');say('Berhasil masuk');render()}
+  $('lg').classList.remove('on');say('Berhasil masuk');render();loadAnggota()}
  catch(er){PW=old;$('pwerr').textContent=er.status===401?'Kata sandi salah':er.message}});
 const tutup=()=>{$('lb').classList.remove('on');$('lbimg').removeAttribute('src')};
 $('lb').addEventListener('click',e=>{if(e.target.id!=='lbimg')tutup()});
@@ -984,6 +1080,16 @@ function pengurus(request, env) {
   return Boolean(sandi(env)) && pw === sandi(env);
 }
 
+function tglValid(t) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(t || "") ? t : new Date().toISOString().slice(0, 10);
+}
+
+async function simpanFoto(env, kunci, b64) {
+  const bytes = Uint8Array.from(atob(String(b64)), (c) => c.charCodeAt(0));
+  if (bytes.length > 5000000) throw new Error("Ukuran foto terlalu besar");
+  await env.DATA.put(kunci, bytes, { metadata: { type: "image/jpeg" } });
+}
+
 function teks(v, max) {
   return String(v ?? "").trim().slice(0, max);
 }
@@ -1093,6 +1199,74 @@ export default {
         const sisa = laporan.filter((x) => x.id !== id);
         await env.DATA.put("laporan", JSON.stringify(sisa));
         return json({ ok: true, laporan: sisa });
+      }
+
+      // ---- daftar anggota (khusus pengurus, berisi foto KK) ----
+      if (path === "/api/anggota" && method === "GET") {
+        return json({ anggota: await ambil(env, "anggota", []) });
+      }
+
+      if (path === "/api/anggota" && method === "POST") {
+        const b = await request.json();
+        const nama = teks(b.nama, 100);
+        if (!nama) return json({ error: "Nama kepala keluarga wajib diisi" }, 400);
+        const id = crypto.randomUUID();
+        let kk = false;
+        if (b.foto) {
+          await simpanFoto(env, "kk:" + id, b.foto);
+          kk = true;
+        }
+        const anggota = await ambil(env, "anggota", []);
+        anggota.push({
+          id,
+          tanggal: tglValid(b.tanggal),
+          nama,
+          iuran: Math.max(0, Math.round(Number(b.iuran) || 0)),
+          keterangan: teks(b.keterangan, 200),
+          kk,
+          dibuat: new Date().toISOString()
+        });
+        await env.DATA.put("anggota", JSON.stringify(anggota));
+        return json({ ok: true, anggota });
+      }
+
+      if (path.startsWith("/api/anggota/") && method === "PUT") {
+        const id = decodeURIComponent(path.slice(13));
+        const b = await request.json();
+        const anggota = await ambil(env, "anggota", []);
+        const x = anggota.find((a) => a.id === id);
+        if (!x) return json({ error: "Anggota tidak ditemukan" }, 404);
+        const nama = teks(b.nama, 100);
+        if (!nama) return json({ error: "Nama kepala keluarga wajib diisi" }, 400);
+        x.nama = nama;
+        x.tanggal = tglValid(b.tanggal);
+        x.iuran = Math.max(0, Math.round(Number(b.iuran) || 0));
+        x.keterangan = teks(b.keterangan, 200);
+        if (b.foto) {
+          await simpanFoto(env, "kk:" + id, b.foto);
+          x.kk = true;
+        }
+        await env.DATA.put("anggota", JSON.stringify(anggota));
+        return json({ ok: true, anggota });
+      }
+
+      if (path.startsWith("/api/anggota/") && method === "DELETE") {
+        const id = decodeURIComponent(path.slice(13));
+        const anggota = await ambil(env, "anggota", []);
+        if (!anggota.some((a) => a.id === id)) return json({ error: "Anggota tidak ditemukan" }, 404);
+        await env.DATA.delete("kk:" + id);
+        const sisa = anggota.filter((a) => a.id !== id);
+        await env.DATA.put("anggota", JSON.stringify(sisa));
+        return json({ ok: true, anggota: sisa });
+      }
+
+      if (path.startsWith("/api/kk/") && method === "GET") {
+        const id = decodeURIComponent(path.slice(8));
+        const r = await env.DATA.getWithMetadata("kk:" + id, "arrayBuffer");
+        if (!r.value) return new Response("Foto KK tidak ditemukan", { status: 404 });
+        return new Response(r.value, {
+          headers: { "content-type": "image/jpeg", "cache-control": "private, no-store" }
+        });
       }
 
       return json({ error: "Alamat tidak ditemukan" }, 404);
