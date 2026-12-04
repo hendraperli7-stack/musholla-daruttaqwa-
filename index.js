@@ -298,6 +298,11 @@ h1,h2,h3,h4{font-family:"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.1
 .toast{z-index:90}
 .crow a{white-space:nowrap}
 
+.poster{display:block;width:100%;max-width:260px;border-radius:12px;border:1px solid var(--line);margin-top:10px;cursor:zoom-in}
+a.btn.mini{min-height:36px;padding:0 12px;font-size:14px}
+.chk{display:flex;align-items:center;gap:8px;margin:6px 0 10px;font-size:14px}
+.chk input{width:20px;height:20px}
+
 </style>
 </head>
 <body>
@@ -754,6 +759,7 @@ const TIL={pengurus:'mosque',pembangunan:'bricks',phbi:'clip',pengajian:'book',t
 const KKAT=['Pengajian','PHBI','Pembangunan','TPA','Fardu Kifayah','Rapat','Lainnya'];
 const JENIS_DOK=['Surat masuk','Surat keluar','Proposal','SK / Keputusan','Notulen rapat','Lainnya'];
 const DEF={nama:'Yayasan Nur Asyifa Basirih Hilir',alamat:'RT 12 RW 03, Basirih Hilir',email:'musholladaruttaqwabasirihhilir@gmail.com',telepon:'',tentang:'',santri:0,progres:0};
+let KPO=null;
 let KEG=[],SET={},KKN=0,SANN=0,DOK=null,dokErr='',DFILE=null,SAN=null,SEDIT=null,SQ='',sanErr='';
 const KELAS=['Iqro 1','Iqro 2','Iqro 3','Iqro 4','Iqro 5','Iqro 6','Al-Qur\\'an','Tahfidz','Lainnya'];
 let OPEN={profil:true,keu:false},KQ={kat:'semua',q:''},KEDIT=null,LF={kas:'semua',bulan:'semua'};
@@ -765,6 +771,7 @@ const hari2=s=>String(+String(s).split('-')[2]);
 const addHari=n=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4+n*864e5).toISOString().slice(0,10)};
 function jamText(){const d=new Date(),off=-d.getTimezoneOffset()/60,z=off===7?'WIB':off===8?'WITA':off===9?'WIT':'';
  return \`\${HARI[d.getDay()]}, \${d.getDate()} \${BULAN[d.getMonth()]} \${d.getFullYear()} &nbsp;|&nbsp; \${String(d.getHours()).padStart(2,'0')}:\${String(d.getMinutes()).padStart(2,'0')} \${z}\`}
+const posterUrl=k=>\`/api/poster/\${encodeURIComponent(k.id)}?v=\${k.pv||0}\`;
 const kasNama=u=>KAS[u]||'Kas';
 const saldoSemua=()=>total(LAP,'masuk')-total(LAP,'keluar');
 const mendatang=(n=7)=>KEG.filter(k=>k.tanggal>=today()&&k.tanggal<=addHari(n)).sort((a,b)=>(a.tanggal+(a.jam||'')).localeCompare(b.tanggal+(b.jam||'')));
@@ -793,7 +800,7 @@ function viewBeranda(){
   .map(([h,l,i])=>\`<a class="tile" href="\${h}">\${ic(i)}<span>\${esc(l)}</span></a>\`).join('');
  const jd=KEG.filter(k=>k.kategori==='Pengajian'&&k.tanggal>=now).sort((a,b)=>(a.tanggal+(a.jam||'')).localeCompare(b.tanggal+(b.jam||''))).slice(0,3);
  const jdh=jd.length?jd.map((k,n)=>\`<div class="jd c\${n%3}"><div class="dt"><small>\${HARI[new Date(k.tanggal+'T00:00').getDay()].slice(0,3)}</small><b>\${hari2(k.tanggal)}</b><small>\${bln3(k.tanggal)} \${k.tanggal.slice(0,4)}</small></div>
-  <div><h4>\${esc(k.judul)}</h4>\${k.pemateri?\`<p>Pemateri: \${esc(k.pemateri)}</p>\`:''}<p>\${ic('clock','')} \${esc(k.jam||'Waktu belum diisi')}\${k.tempat?' · '+esc(k.tempat):''}</p></div></div>\`).join('')
+  <div><h4>\${esc(k.judul)}</h4>\${k.pemateri?\`<p>Pemateri: \${esc(k.pemateri)}</p>\`:''}<p>\${ic('clock','')} \${esc(k.jam||'Waktu belum diisi')}\${k.tempat?' · '+esc(k.tempat):''}</p>\${k.poster?\`<p><a href="\${posterUrl(k)}" target="_blank" rel="noopener">Lihat poster undangan</a></p>\`:''}</div></div>\`).join('')
   :\`<div class="empty">Belum ada jadwal pengajian mendatang.\${adm?'<br><br><a class="btn" href="#kegiatan">Tambah jadwal</a>':''}</div>\`;
  const urut=LAP.slice().sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||String(a.dibuat).localeCompare(String(b.dibuat)));
  let run=0;const withSaldo=urut.map(x=>{run+=x.jenis==='masuk'?+x.jumlah:-x.jumlah;return {...x,saldo:run}});
@@ -840,11 +847,17 @@ function viewYayasan(){
 }
 
 /* ---------- kegiatan & jadwal ---------- */
+function posterHtml(k){
+ if(!k.poster)return '';
+ if(k.poster==='application/pdf')return \`<p style="margin-top:10px"><a class="btn mini" href="\${posterUrl(k)}" target="_blank" rel="noopener">Buka poster (PDF)</a></p>\`;
+ return \`<img class="poster" src="\${posterUrl(k)}" alt="Poster \${esc(k.judul)}" loading="lazy" data-pimg="\${esc(posterUrl(k))}">
+  <p style="margin-top:8px"><a class="btn mini" href="\${posterUrl(k)}" download="poster-\${esc(k.id)}.jpg">Unduh poster</a></p>\`;
+}
 function kItem(k){
  const lalu=k.tanggal<today();const adm=isAdm();
  return \`<article class="card kg \${lalu?'lalu':''}"><div class="dt"><small>\${HARI[new Date(k.tanggal+'T00:00').getDay()].slice(0,3)}</small><b>\${hari2(k.tanggal)}</b><small>\${bln3(k.tanggal)} \${k.tanggal.slice(0,4)}</small></div>
   <div><h4>\${esc(k.judul)}</h4><p>\${k.jam?\`\${ic('clock','')} \${esc(k.jam)} · \`:''}\${esc(k.tempat||'Musholla Daruttaqwa')}</p>
-   \${k.pemateri?\`<p>Pemateri / penanggung jawab: <b>\${esc(k.pemateri)}</b></p>\`:''}\${k.catatan?\`<p>\${esc(k.catatan)}</p>\`:''}<span class="chip">\${esc(k.kategori)}</span></div>
+   \${k.pemateri?\`<p>Pemateri / penanggung jawab: <b>\${esc(k.pemateri)}</b></p>\`:''}\${k.catatan?\`<p>\${esc(k.catatan)}</p>\`:''}<span class="chip">\${esc(k.kategori)}</span>\${posterHtml(k)}</div>
   <div class="act"><button class="mini" data-kcopy="\${esc(k.id)}">Salin info</button>
    \${adm?\`<button class="mini" data-kedit="\${esc(k.id)}">Ubah</button><button class="mini del" data-kdel="\${esc(k.id)}">Hapus</button>\`:''}</div></article>\`;
 }
@@ -868,6 +881,9 @@ function viewKegiatan(){
    <label><span>Pemateri / penanggung jawab</span><input class="f" id="kpm" maxlength="120" value="\${esc(e?e.pemateri||'':'')}" placeholder="contoh: Ustadz Farid Wajdi"></label></div>
   <label><span>Tempat</span><input class="f" id="ktp" maxlength="120" value="\${esc(e?e.tempat||'':'')}" placeholder="Musholla Daruttaqwa"></label>
   <label><span>Catatan (opsional)</span><textarea id="kct" rows="2" maxlength="400">\${esc(e?e.catatan||'':'')}</textarea></label>
+  <label><span>Poster undangan (foto atau PDF, opsional)</span><input class="f" type="file" id="kpo" accept="image/*,application/pdf"></label>
+  <div class="prev" id="kpv">\${e&&e.poster?(e.poster==='application/pdf'?'Poster PDF sudah ada.':\`<img src="\${posterUrl(e)}" alt="Poster saat ini" style="max-width:200px;border-radius:10px">\`):''}</div>
+  \${e&&e.poster?'<label class="chk"><input type="checkbox" id="khp"> Hapus poster ini</label>':''}
   <div class="tools"><button class="pri" type="submit" id="ksub">\${e?'Simpan perubahan':'Simpan kegiatan'}</button>\${e?'<button type="button" id="kbatal">Batal</button>':''}</div></form>\`:''}
  <div class="filt"><label>Jenis<select id="kfk"><option value="semua">Semua jenis</option>\${KKAT.map(k=>\`<option \${KQ.kat===k?'selected':''}>\${esc(k)}</option>\`).join('')}</select></label>
   <label style="flex:1 1 220px">Cari<input class="f" id="kq" value="\${esc(KQ.q)}" placeholder="Nama kegiatan, pemateri, tempat…"></label></div>
@@ -1183,6 +1199,16 @@ view.addEventListener('change',async e=>{const i=e.target;
  if(i.id==='kfk'){KQ.kat=i.value;render()}
  if(i.id==='lfk'){LF.kas=i.value;render()}
  if(i.id==='lfb'){LF.bulan=i.value;render()}
+ if(i.id==='kpo'){const f=i.files[0];KPO=null;const pv=$('kpv');
+  if(!f){pv.innerHTML='';return}
+  if(f.type==='application/pdf'&&f.size>5e6){pv.textContent='File PDF terlalu besar (maksimal 5 MB)';i.value='';return}
+  pv.textContent='Memproses file…';
+  try{
+   if(f.type==='application/pdf'){
+    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(new Error('File tidak bisa dibaca'));r.readAsDataURL(f)});
+    KPO={b64,mime:'application/pdf',nama:f.name};pv.textContent='PDF siap disimpan: '+f.name;
+   }else{const u=await kecilkan(f);KPO={b64:u.split(',')[1],mime:'image/jpeg',nama:f.name};pv.innerHTML=\`<img src="\${u}" alt="Pratinjau poster" style="max-width:200px;border-radius:10px">\`}
+  }catch(er){pv.textContent=er.message}}
  if(i.id==='dfl'){const f=i.files[0];DFILE=null;const pv=$('dprev');
   if(!f){pv.innerHTML='';return}
   if(f.size>5e6&&f.type==='application/pdf'){pv.textContent='File PDF terlalu besar (maksimal 5 MB)';i.value='';return}
@@ -1197,9 +1223,10 @@ view.addEventListener('change',async e=>{const i=e.target;
 view.addEventListener('submit',async e=>{const f=e.target.id;
  const kirim=async(btn,fn)=>{e.preventDefault();btn.disabled=true;try{await fn()}catch(er){say(er.message);if(er.status===401)logout()}btn.disabled=false};
  if(f==='kf')return kirim($('ksub'),async()=>{
-  const body={judul:$('kjd').value.trim(),tanggal:$('ktg').value,jam:$('kjm').value,kategori:$('kkt').value,pemateri:$('kpm').value.trim(),tempat:$('ktp').value.trim(),catatan:$('kct').value.trim()};
+  const body={judul:$('kjd').value.trim(),tanggal:$('ktg').value,jam:$('kjm').value,kategori:$('kkt').value,pemateri:$('kpm').value.trim(),tempat:$('ktp').value.trim(),catatan:$('kct').value.trim(),
+   poster:KPO?KPO.b64:null,posterMime:KPO?KPO.mime:null,posterNama:KPO?KPO.nama:'',hapusPoster:!!($('khp')&&$('khp').checked)};
   const j=await api('/api/kegiatan'+(KEDIT?'/'+encodeURIComponent(KEDIT):''),{method:KEDIT?'PUT':'POST',body:JSON.stringify(body)});
-  KEG=j.kegiatan;say(KEDIT?'Kegiatan diperbarui':'Kegiatan tersimpan');KEDIT=null;render()});
+  KEG=j.kegiatan;say(KEDIT?'Kegiatan diperbarui':'Kegiatan tersimpan');KEDIT=null;KPO=null;render()});
  if(f==='sf2')return kirim($('ssub2'),async()=>{
   const body={tanggal:$('stg').value,kelas:$('skl').value,nama:$('snm').value.trim(),wali:$('swl').value.trim(),hp:$('shp').value.trim(),iuran:+$('siu').value.replace(/\\D/g,''),keterangan:$('skt').value.trim()};
   const j=await api('/api/santri'+(SEDIT?'/'+encodeURIComponent(SEDIT):''),{method:SEDIT?'PUT':'POST',body:JSON.stringify(body)});
@@ -1215,7 +1242,9 @@ view.addEventListener('submit',async e=>{const f=e.target.id;
    file:DFILE?DFILE.b64:null,mime:DFILE?DFILE.mime:null,nama:DFILE?DFILE.nama:''})});
   DOK=j.dokumen;DFILE=null;say('Dokumen tersimpan');render()});
 });
-view.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+view.addEventListener('click',async e=>{
+ const im=e.target.closest('[data-pimg]');if(im){$('lbimg').src=im.dataset.pimg;$('lb').classList.add('on');$('lbx').focus();return}
+ const t=e.target.closest('button');if(!t)return;
  if(t.dataset.scroll){const el=$(t.dataset.scroll);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(t.dataset.sedit){SEDIT=t.dataset.sedit;render();$('sf2').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(t.id==='sbatal'){SEDIT=null;render();return}
@@ -1226,13 +1255,13 @@ view.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t
  if(t.id==='scsv'){const rows=[['No','Tanggal daftar','Nama santri','Orang tua / wali','No HP','Kelas','Infaq / SPP','Keterangan']];
   santriAll().forEach((x,i)=>rows.push([i+1,tglNum(x.tanggal),x.nama,x.wali||'',x.hp||'',x.kelas,x.iuran||'',x.keterangan||'']));
   unduh(csvIsi(rows),'daftar-santri-tpa-daruttaqwa.csv','text/csv');return}
- if(t.dataset.kedit){KEDIT=t.dataset.kedit;render();$('kf').scrollIntoView({behavior:'smooth',block:'start'});return}
- if(t.id==='kbatal'){KEDIT=null;render();return}
+ if(t.dataset.kedit){KEDIT=t.dataset.kedit;KPO=null;render();$('kf').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(t.id==='kbatal'){KEDIT=null;KPO=null;render();return}
  if(t.dataset.kdel){if(!confirmBtn(t))return;t.disabled=true;
   try{const j=await api('/api/kegiatan/'+encodeURIComponent(t.dataset.kdel),{method:'DELETE'});KEG=j.kegiatan;if(KEDIT===t.dataset.kdel)KEDIT=null;say('Kegiatan dihapus');render()}
   catch(er){say(er.message);t.disabled=false;if(er.status===401)logout()}return}
  if(t.dataset.kcopy){const k=KEG.find(x=>x.id===t.dataset.kcopy);if(!k)return;
-  salin(\`*\${k.judul}*\\n\${HARI[new Date(k.tanggal+'T00:00').getDay()]}, \${tglID(k.tanggal)}\${k.jam?' pukul '+k.jam:''}\\n\${k.tempat||'Musholla Daruttaqwa'}\${k.pemateri?'\\nPemateri: '+k.pemateri:''}\${k.catatan?'\\n'+k.catatan:''}\\n\\nMusholla Daruttaqwa Basirih Hilir\`);return}
+  salin(\`*\${k.judul}*\\n\${HARI[new Date(k.tanggal+'T00:00').getDay()]}, \${tglID(k.tanggal)}\${k.jam?' pukul '+k.jam:''}\\n\${k.tempat||'Musholla Daruttaqwa'}\${k.pemateri?'\\nPemateri: '+k.pemateri:''}\${k.catatan?'\\n'+k.catatan:''}\${k.poster?'\\n\\nPoster undangan: '+location.origin+posterUrl(k):''}\\n\\nMusholla Daruttaqwa Basirih Hilir\`);return}
  if(t.id==='ycopy'){const s=S();salin(\`*\${s.nama}*\\n\${s.alamat}\\nEmail: \${s.email}\${s.telepon?'\\nTelepon: '+s.telepon:''}\${s.tentang?'\\n\\n'+s.tentang:''}\`);return}
  if(t.dataset.tema){terapkanTema(t.dataset.tema);render();return}
  if(t.dataset.pasang){pasangApp();return}
@@ -1692,6 +1721,19 @@ function tglValid(t) {
   return /^\d{4}-\d{2}-\d{2}$/.test(t || "") ? t : new Date().toISOString().slice(0, 10);
 }
 
+async function simpanPoster(env, id, b) {
+  if (b.hapusPoster) {
+    await env.DATA.delete("poster:" + id);
+    return { poster: "", pv: 0, posterNama: "" };
+  }
+  if (!b.poster) return null;
+  const mime = b.posterMime === "application/pdf" ? "application/pdf" : "image/jpeg";
+  const bytes = Uint8Array.from(atob(String(b.poster)), (c) => c.charCodeAt(0));
+  if (bytes.length > 5000000) throw new Error("Ukuran poster terlalu besar (maksimal 5 MB)");
+  await env.DATA.put("poster:" + id, bytes, { metadata: { type: mime } });
+  return { poster: mime, pv: Date.now(), posterNama: teks(b.posterNama, 100) };
+}
+
 async function simpanFoto(env, kunci, b64) {
   const bytes = Uint8Array.from(atob(String(b64)), (c) => c.charCodeAt(0));
   if (bytes.length > 5000000) throw new Error("Ukuran foto terlalu besar");
@@ -1744,6 +1786,18 @@ export default {
         });
       }
 
+      if (path.startsWith("/api/poster/") && method === "GET") {
+        const id = decodeURIComponent(path.slice(12));
+        const r = await env.DATA.getWithMetadata("poster:" + id, "arrayBuffer");
+        if (!r.value) return new Response("Poster tidak ditemukan", { status: 404 });
+        return new Response(r.value, {
+          headers: {
+            "content-type": (r.metadata && r.metadata.type) || "image/jpeg",
+            "cache-control": "public, max-age=31536000, immutable"
+          }
+        });
+      }
+
       // ---- khusus pengurus ----
       if (!sandi(env)) {
         return json({ error: "Kata sandi pengurus (ADMIN_PASSWORD) belum diatur" }, 500);
@@ -1762,8 +1816,11 @@ export default {
         const judul = teks(b.judul, 140);
         if (!judul) return json({ error: "Nama kegiatan wajib diisi" }, 400);
         const kegiatan = await ambil(env, "kegiatan", []);
+        const idBaru = crypto.randomUUID();
+        const pos = await simpanPoster(env, idBaru, b);
         kegiatan.push({
-          id: crypto.randomUUID(),
+          id: idBaru,
+          ...(pos || {}),
           judul,
           tanggal: tglValid(b.tanggal),
           jam: /^\d{2}:\d{2}$/.test(b.jam || "") ? b.jam : "",
@@ -1792,6 +1849,8 @@ export default {
         x.pemateri = teks(b.pemateri, 120);
         x.tempat = teks(b.tempat, 120);
         x.catatan = teks(b.catatan, 400);
+        const pos = await simpanPoster(env, id, b);
+        if (pos) Object.assign(x, pos);
         await env.DATA.put("kegiatan", JSON.stringify(kegiatan));
         return json({ ok: true, kegiatan });
       }
@@ -1801,6 +1860,7 @@ export default {
         const kegiatan = await ambil(env, "kegiatan", []);
         if (!kegiatan.some((k) => k.id === id)) return json({ error: "Kegiatan tidak ditemukan" }, 404);
         const sisa = kegiatan.filter((k) => k.id !== id);
+        await env.DATA.delete("poster:" + id);
         await env.DATA.put("kegiatan", JSON.stringify(sisa));
         return json({ ok: true, kegiatan: sisa });
       }
