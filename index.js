@@ -651,11 +651,11 @@ async function loadAnggota(){if(!isAdm())return;
 const angAll=()=>(ANG||[]).slice().sort((a,b)=>a.tanggal.localeCompare(b.tanggal)||String(a.dibuat).localeCompare(String(b.dibuat)));
 function angList(){
  const all=angAll(),no=new Map(all.map((x,i)=>[x.id,i+1]));
- const q=AQ.trim().toLowerCase();const list=q?all.filter(x=>(x.nama+' '+(x.keterangan||'')).toLowerCase().includes(q)):all;
+ const q=AQ.trim().toLowerCase();const list=q?all.filter(x=>(x.nama+' '+(x.alamat||'')+' '+(x.keterangan||'')).toLowerCase().includes(q)):all;
  if(!list.length)return \`<div class="empty">\${all.length?'Tidak ada nama yang cocok.':'Belum ada anggota. Isi formulir di atas untuk menambah anggota pertama.'}</div>\`;
  return \`<table class="tbl stack"><thead><tr><th>No</th><th>Tgl/bulan/tahun</th><th>Nama kepala keluarga</th><th class="r">Iuran</th><th>Kartu Keluarga</th><th>Aksi</th></tr></thead><tbody>
  \${list.map(x=>\`<tr><td data-l="No">\${no.get(x.id)}</td><td data-l="Tgl/bulan/tahun">\${esc(tglNum(x.tanggal))}</td>
-  <td data-l="Kepala keluarga"><b>\${esc(x.nama)}</b>\${x.keterangan?\`<br><small>\${esc(x.keterangan)}</small>\`:''}</td>
+  <td data-l="Kepala keluarga"><b>\${esc(x.nama)}</b>\${(x.alamat||x.masa||x.keterangan)?\`<br><small>\${esc([x.alamat,x.masa,x.keterangan].filter(Boolean).join(' · '))}</small>\`:''}</td>
   <td data-l="Iuran" class="r">\${x.iuran?rp(x.iuran):'-'}</td>
   <td data-l="Kartu Keluarga">\${x.kk?\`<button class="mini" data-akk="\${esc(x.id)}">Lihat foto KK</button>\`:'<span class="kosong">Belum ada foto</span>'}</td>
   <td data-l="Aksi"><div class="acts"><button class="mini" data-aedit="\${esc(x.id)}">Ubah</button><button class="mini del" data-adel="\${esc(x.id)}">Hapus</button></div></td></tr>\`).join('')}
@@ -677,11 +677,13 @@ function viewAnggota(){
    <label><span>Iuran (Rp)</span><input class="f" id="aiu" inputmode="numeric" value="\${e&&e.iuran?(+e.iuran).toLocaleString('id-ID'):''}" placeholder="contoh: 10.000"></label>
   </div>
   <label><span>Nama kepala keluarga</span><input class="f" id="anm" maxlength="100" value="\${esc(e?e.nama:'')}" required></label>
+  <div class="row2"><label><span>Alamat</span><input class="f" id="aal" maxlength="100" value="\${esc(e?e.alamat||'':'')}"></label><label><span>Masa iuran</span><input class="f" id="ams" maxlength="30" value="\${esc(e?e.masa||'':'')}" placeholder="1 tahun / 6 bulan"></label></div>
   <label><span>Keterangan (opsional)</span><input class="f" id="akt" maxlength="200" value="\${esc(e?e.keterangan||'':'')}" placeholder="contoh: RT 12, 4 jiwa, no. HP"></label>
   <label><span>Foto Kartu Keluarga\${e&&e.kk?' (kosongkan kalau tidak diganti)':''}</span><input class="f" type="file" id="akkf" accept="image/*"></label>
   <div class="prev" id="aprev"></div>
   <div class="tools" style="margin-top:14px"><button class="pri" type="submit" id="asub">\${e?'Simpan perubahan':'Simpan anggota'}</button>\${e?'<button type="button" id="abatal">Batal</button>':''}</div>
  </form>
+ \${bulkPanel()}
  <div class="filt"><label style="flex:1 1 220px">Cari nama<input class="f" id="aq" value="\${esc(AQ)}" placeholder="Nama kepala keluarga…"></label></div>
  <div id="alist">\${angList()}</div>\`;
 }
@@ -694,7 +696,7 @@ $('view').addEventListener('change',async e=>{if(e.target.id!=='akkf')return;con
  try{AFOTO=await kecilkan(f);$('aprev').innerHTML=\`<img src="\${AFOTO}" alt="Pratinjau foto KK">\`}catch(er){AFOTO=null;$('aprev').textContent=er.message}});
 $('view').addEventListener('submit',async e=>{if(e.target.id!=='af')return;e.preventDefault();
  const b=$('asub');b.disabled=true;b.textContent='Menyimpan…';
- const body={tanggal:$('atg').value,nama:$('anm').value.trim(),iuran:+$('aiu').value.replace(/\\D/g,''),keterangan:$('akt').value.trim(),
+ const body={tanggal:$('atg').value,nama:$('anm').value.trim(),iuran:+$('aiu').value.replace(/\\D/g,''),keterangan:$('akt').value.trim(),alamat:$('aal').value.trim(),masa:$('ams').value.trim(),
   foto:AFOTO?AFOTO.split(',')[1]:null};
  try{const j=await api('/api/anggota'+(AEDIT?'/'+encodeURIComponent(AEDIT):''),{method:AEDIT?'PUT':'POST',body:JSON.stringify(body)});
   ANG=j.anggota;say(AEDIT?'Data anggota diperbarui':'Anggota tersimpan');AEDIT=null;AFOTO=null;render()}
@@ -717,7 +719,7 @@ $('view').addEventListener('click',async e=>{const t=e.target.closest('button');
    +\`\\n\\nJumlah: \${all.length} KK\\nTotal iuran: \${rp(all.reduce((s,x)=>s+(+x.iuran||0),0))}\`;
   try{await navigator.clipboard.writeText(txt);say('Daftar disalin (tanpa foto KK)')}catch(_){say('Gagal menyalin')}return}
  if(t.id==='acsv'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const rows=[['No','Tanggal daftar','Nama kepala keluarga','Iuran','Keterangan','Foto KK']].concat(angAll().map((x,i)=>[i+1,tglNum(x.tanggal),x.nama,x.iuran||'',x.keterangan||'',x.kk?'Ada':'Belum']));
+  const rows=[['No','Tanggal daftar','Nama kepala keluarga','Alamat','Masa iuran','Iuran','Keterangan','Foto KK']].concat(angAll().map((x,i)=>[i+1,tglNum(x.tanggal),x.nama,x.alamat||'',x.masa||'',x.iuran||'',x.keterangan||'',x.kk?'Ada':'Belum']));
   const bl=new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\\r\\n')],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='daftar-anggota-musholla-daruttaqwa.csv';
   document.body.appendChild(a);a.click();a.remove();return}
@@ -1076,6 +1078,59 @@ view.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t
    for(const k of Object.keys(body))delete W[k];say(t.id==='rstS'?'Nama awal dikembalikan':'Struktur tersimpan');render()}
   catch(er){say(er.message);t.disabled=false;if(er.status===401)logout()}}
 });
+/* ---------- tambah anggota banyak sekaligus ---------- */
+let BT='',BTG='2026-09-01',BSK=true,BOPEN=false;
+const IURAN_THN=100000;
+function bacaMasal(txt){
+ const out=[];
+ String(txt||'').split(/\\r?\\n/).forEach(raw=>{
+  let l=raw.trim();if(!l)return;
+  const sep=l.includes('\\t')?'\\t':l.includes(';')?';':l.includes('|')?'|':null;
+  let c=sep?l.split(sep).map(x=>x.trim()):[l];
+  if(/^\\d+[.)]?$/.test(c[0])&&c.length>1)c.shift();
+  c[0]=c[0].replace(/^\\d+[.)]\\s+/,'');
+  if(/^nama/i.test(c[0]))return;
+  const bersih=x=>/^[-—–]*$/.test(x||'')?'':x;
+  const nama=c[0],alamat=bersih(c[1])||'',masa=bersih(c[2])||'';
+  let iuran=+String(bersih(c[3])||'').replace(/\\D/g,'')||0;
+  if(!iuran&&masa){const m=masa.match(/(\\d+)\\s*(tahun|thn|bulan|bln)/i);
+   if(m){const bln=/^t/i.test(m[2])?+m[1]*12:+m[1];iuran=Math.round(bln/12*IURAN_THN)}}
+  if(nama)out.push({nama,alamat,masa,iuran});
+ });
+ return out;
+}
+function bulkPrev(){
+ const d=bacaMasal(BT),ada=new Set((ANG||[]).map(a=>a.nama.trim().toLowerCase()));
+ if(!d.length)return '<p class="note" style="margin:8px 0 0">Belum ada baris yang terbaca.</p>';
+ const dup=d.filter(x=>ada.has(x.nama.toLowerCase())).length,tot=d.reduce((s,x)=>s+x.iuran,0);
+ return \`<p class="note" style="margin:8px 0">Terbaca <b>\${d.length}</b> nama, total iuran <b>\${rp(tot)}</b>\${dup?\`, <b>\${dup}</b> nama sudah ada di daftar\${BSK?' (akan dilewati)':''}\`:''}.</p>
+ <div style="max-height:240px;overflow:auto"><table class="tbl"><thead><tr><th>No</th><th>Nama</th><th>Alamat</th><th>Masa</th><th class="r">Iuran</th></tr></thead><tbody>
+ \${d.map((x,i)=>\`<tr\${ada.has(x.nama.toLowerCase())?' style="opacity:.55"':''}><td>\${i+1}</td><td>\${esc(x.nama)}</td><td>\${esc(x.alamat)||'-'}</td><td>\${esc(x.masa)||'-'}</td><td class="r">\${x.iuran?rp(x.iuran):'-'}</td></tr>\`).join('')}</tbody></table></div>\`;
+}
+function bulkPanel(){
+ return \`<details class="form" id="bulk"\${BOPEN?' open':''}><summary style="cursor:pointer;font-weight:700">Tambah banyak sekaligus (tempel daftar)</summary>
+ <p class="note" style="margin:10px 0">Satu baris satu kepala keluarga. Pisahkan kolom dengan titik koma, garis tegak, atau tab (salin langsung dari Excel). Urutan: <b>Nama ; Alamat ; Masa iuran ; Jumlah</b>. Alamat, masa, dan jumlah boleh dikosongkan. Kalau jumlah kosong, dihitung dari masa iuran (1 tahun = Rp100.000).</p>
+ <label><span>Daftar nama</span><textarea class="f" id="btx" rows="9" placeholder="Kusnadi; Gang suka damai; 1 tahun; 100000&#10;H. Sanol; Parto muksin; 1 tahun&#10;Sattar; Gang suka damai; 6 bulan">\${esc(BT)}</textarea></label>
+ <div class="row2"><label><span>Tanggal daftar (semua)</span><input class="f" type="date" id="btg" value="\${esc(BTG)}"></label>
+ <label class="chk" style="align-self:end"><input type="checkbox" id="bsk"\${BSK?' checked':''}> Lewati nama yang sudah ada</label></div>
+ <div id="bprev">\${bulkPrev()}</div>
+ <div class="tools" style="margin-top:14px"><button class="pri" type="button" id="bsimpan">Simpan semua</button><button type="button" id="bkosong">Kosongkan</button></div></details>\`;
+}
+$('view').addEventListener('input',e=>{const i=e.target;
+ if(i.id==='btx'){BT=i.value;$('bprev').innerHTML=bulkPrev()}
+ if(i.id==='btg')BTG=i.value;});
+$('view').addEventListener('change',e=>{const i=e.target;
+ if(i.id==='bsk'){BSK=i.checked;$('bprev').innerHTML=bulkPrev()}});
+$('view').addEventListener('toggle',e=>{if(e.target.id==='bulk')BOPEN=e.target.open},true);
+$('view').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.id==='bkosong'){BT='';render();return}
+ if(t.id==='bsimpan'){const d=bacaMasal(BT);if(!d.length){say('Tempel dulu daftar namanya');return}
+  t.disabled=true;t.textContent='Menyimpan…';
+  try{const j=await api('/api/anggota/massal',{method:'POST',body:JSON.stringify({tanggal:BTG,lewati:BSK,daftar:d})});
+   ANG=j.anggota;BT='';say(\`\${j.tambah} anggota ditambahkan\`+(j.lewat?\`, \${j.lewat} dilewati karena sudah ada\`:''));render()}
+  catch(er){say(er.message);t.disabled=false;t.textContent='Simpan semua';if(er.status===401)logout()}}
+});
+
 
 /* =================== rangka, menu, pencarian, notifikasi =================== */
 const SEMUA_HAL=['beranda','yayasan','kegiatan','keuangan','anggota','laporan','dokumen','pengaturan'];
@@ -2059,6 +2114,37 @@ export default {
         return json({ anggota: await ambil(env, "anggota", []) });
       }
 
+      if (path === "/api/anggota/massal" && method === "POST") {
+        const b = await request.json();
+        const daftar = Array.isArray(b.daftar) ? b.daftar : [];
+        if (!daftar.length) return json({ error: "Daftar kosong" }, 400);
+        if (daftar.length > 500) return json({ error: "Maksimal 500 nama sekali simpan" }, 400);
+        const anggota = await ambil(env, "anggota", []);
+        const ada = new Set(anggota.map((a) => a.nama.trim().toLowerCase()));
+        const tgl = tglValid(b.tanggal);
+        let tambah = 0, lewat = 0;
+        for (const d of daftar) {
+          const nama = teks(d && d.nama, 100);
+          if (!nama) continue;
+          if (b.lewati && ada.has(nama.toLowerCase())) { lewat++; continue; }
+          ada.add(nama.toLowerCase());
+          anggota.push({
+            id: crypto.randomUUID(),
+            tanggal: tgl,
+            nama,
+            iuran: Math.max(0, Math.round(Number(d.iuran) || 0)),
+            alamat: teks(d.alamat, 100),
+            masa: teks(d.masa, 30),
+            keterangan: "",
+            kk: false,
+            dibuat: new Date().toISOString()
+          });
+          tambah++;
+        }
+        await env.DATA.put("anggota", JSON.stringify(anggota));
+        return json({ ok: true, anggota, tambah, lewat });
+      }
+
       if (path === "/api/anggota" && method === "POST") {
         const b = await request.json();
         const nama = teks(b.nama, 100);
@@ -2075,6 +2161,8 @@ export default {
           tanggal: tglValid(b.tanggal),
           nama,
           iuran: Math.max(0, Math.round(Number(b.iuran) || 0)),
+          alamat: teks(b.alamat, 100),
+          masa: teks(b.masa, 30),
           keterangan: teks(b.keterangan, 200),
           kk,
           dibuat: new Date().toISOString()
@@ -2095,6 +2183,8 @@ export default {
         x.tanggal = tglValid(b.tanggal);
         x.iuran = Math.max(0, Math.round(Number(b.iuran) || 0));
         x.keterangan = teks(b.keterangan, 200);
+        x.alamat = teks(b.alamat, 100);
+        x.masa = teks(b.masa, 30);
         if (b.foto) {
           await simpanFoto(env, "kk:" + id, b.foto);
           x.kk = true;
