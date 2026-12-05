@@ -198,7 +198,22 @@ h1,h2,h3,h4{font-family:"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.1
 .crow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .crow a{font-size:14px;font-weight:600;color:var(--hjt)}
 /* beranda */
-.hello{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);padding:0;overflow:hidden;margin-bottom:14px;min-height:170px}
+.hello{padding:0;overflow:hidden;margin-bottom:14px;position:relative}
+.trk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.trk::-webkit-scrollbar{display:none}
+.hello .sl{flex:0 0 100%;scroll-snap-align:start;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);min-height:170px;color:var(--ink);text-decoration:none}
+.hello .tx{padding-bottom:30px}
+.kbadge{display:inline-block;background:var(--hj2);color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;margin-bottom:8px}
+.skg h2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.skg p{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.skg p .ic{width:18px;height:18px;color:var(--hjt)}
+.skg p.mt{margin-top:-6px;color:var(--mut);font-size:15px}
+.pst{overflow:hidden;background:#0d4a33}
+.pst img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pst img.bg{object-fit:cover;filter:blur(14px) brightness(.7);transform:scale(1.15)}
+.sdots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:7px;z-index:3;pointer-events:none}
+.sdots button{pointer-events:auto;width:8px;height:8px;min-height:0;padding:0;border:0;border-radius:99px;background:#9aa9a1;opacity:.7;transition:width .3s}
+.sdots button.on{width:22px;background:var(--hjt);opacity:1}
 .hello .tx{padding:20px 22px;align-self:center}
 .hello h2{font-size:clamp(24px,3vw,34px);font-weight:800}
 .hello p{margin:6px 0 12px;color:var(--ink);font-size:17px}
@@ -280,7 +295,7 @@ h1,h2,h3,h4{font-family:"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.1
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats .sc:last-child{grid-column:1/-1}
  .sc{flex-direction:column;align-items:flex-start;gap:8px}
  .hgrid{grid-template-columns:1fr}
- .hello{grid-template-columns:1fr}.fig2{min-height:120px;order:-1}.fig2::before{background:linear-gradient(0deg,var(--card),transparent 40%)}
+ .hello .sl{grid-template-columns:1fr}.fig2{min-height:120px;order:-1}.pst{min-height:160px}.fig2::before{background:linear-gradient(0deg,var(--card),transparent 40%)}
  .kg{grid-template-columns:58px minmax(0,1fr)}.kg .act{grid-column:1/-1;justify-content:flex-start}
  .yprof dl{grid-template-columns:1fr;gap:2px}.yprof dd{margin-bottom:8px}
  .bars .r{grid-template-columns:1fr}
@@ -786,6 +801,39 @@ const csvIsi=rows=>'﻿'+rows.map(r=>r.map(csvq).join(';')).join('\\r\\n');
 const salin=async t=>{try{await navigator.clipboard.writeText(t);say('Disalin, siap ditempel ke WhatsApp')}catch(_){say('Gagal menyalin')}};
 const kunciAdm=(judul,teks)=>\`<div class="page-h"><div><h2>\${esc(judul)}</h2></div></div><div class="empty lock">\${esc(teks)}<br><br><button class="pri" id="alogin">Masuk pengurus</button></div>\`;
 
+/* ---------- slider beranda ---------- */
+let SLT=null;
+function slideKegiatan(){
+ const now=today();
+ let a=KEG.filter(k=>k.tanggal>=now).sort((x,y)=>(x.tanggal+(x.jam||'')).localeCompare(y.tanggal+(y.jam||''))).slice(0,6);
+ if(!a.length)a=KEG.filter(k=>k.tanggal<now).sort((x,y)=>(y.tanggal+(y.jam||'')).localeCompare(x.tanggal+(x.jam||''))).slice(0,3);
+ return a.map(k=>{
+  const lbl=k.tanggal===now?'Hari ini':k.tanggal===addHari(1)?'Besok':k.tanggal>now?'Akan datang':'Sudah berlangsung';
+  const hr=HARI[new Date(k.tanggal+'T00:00').getDay()]||'';
+  const img=k.poster&&k.poster!=='application/pdf';
+  const vis=img?\`<div class="fig2 pst"><img class="bg" src="\${posterUrl(k)}" alt="" aria-hidden="true" loading="lazy"><img src="\${posterUrl(k)}" alt="Poster \${esc(k.judul)}" loading="lazy"></div>\`:'<div class="fig2 hfill"></div>';
+  const info=[k.pemateri?'Pemateri: '+esc(k.pemateri):'',k.tempat?esc(k.tempat):''].filter(Boolean).join(' · ');
+  return \`<a class="sl skg" href="#kegiatan"><div class="tx"><span class="kbadge">\${esc(lbl)} · \${esc(k.kategori||'Kegiatan')}</span><h2>\${esc(k.judul)}</h2>
+   <p>\${ic('cal')} \${esc(hr)}, \${esc(tglID(k.tanggal))}\${k.jam?' · '+esc(k.jam):''}</p>\${info?\`<p class="mt">\${info}</p>\`:''}
+   <span class="jam">Lihat detail kegiatan →</span></div>\${vis}</a>\`}).join('');
+}
+function mulaiSlider(){
+ clearInterval(SLT);SLT=null;
+ const t=$('trk'),dots=$('sdots');if(!t||!dots)return;
+ const n=t.children.length;if(n<2){dots.innerHTML='';return}
+ dots.innerHTML=Array.from({length:n},(_,i)=>\`<button type="button" data-sd="\${i}" aria-label="Tampilkan slide \${i+1}"></button>\`).join('');
+ const cur=()=>Math.round(t.scrollLeft/(t.clientWidth||1));
+ const tandai=()=>{const c=cur();dots.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===c))};
+ const ke=i=>t.scrollTo({left:i*t.clientWidth,behavior:'smooth'});
+ let tahan=0;const jeda=()=>{tahan=Date.now()+8000};
+ t.addEventListener('scroll',tandai,{passive:true});tandai();
+ dots.onclick=e=>{const b=e.target.closest('[data-sd]');if(b){ke(+b.dataset.sd);jeda()}};
+ ['touchstart','pointerdown','wheel'].forEach(ev=>t.addEventListener(ev,jeda,{passive:true}));
+ t.addEventListener('mouseenter',()=>{tahan=Infinity});t.addEventListener('mouseleave',()=>{tahan=0});
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ SLT=setInterval(()=>{if(!t.isConnected){clearInterval(SLT);return}if(document.hidden||Date.now()<tahan)return;ke((cur()+1)%n)},5000);
+}
+
 /* ---------- beranda ---------- */
 function viewBeranda(){
  const s=S(),now=today(),adm=isAdm();
@@ -812,8 +860,8 @@ function viewBeranda(){
   <td data-l="Pemasukan" class="r">\${x.jenis==='masuk'?(+x.jumlah).toLocaleString('id-ID'):'-'}</td><td data-l="Pengeluaran" class="r">\${x.jenis==='keluar'?(+x.jumlah).toLocaleString('id-ID'):'-'}</td>
   <td data-l="Saldo" class="r"><b>\${x.saldo.toLocaleString('id-ID')}</b></td></tr>\`).join('')}</tbody></table>\`
   :\`<div class="empty">Belum ada laporan keuangan.\${adm?'<br><br><a class="btn" href="#keuangan">Isi laporan keuangan</a>':''}</div>\`;
- return \`<section class="card hello"><div class="tx"><h2>Assalamu’alaikum, \${adm?'Admin':'Jamaah'} 👋</h2><p>Selamat datang di Sistem Informasi<br>Musholla Daruttaqwa</p>
-   <span class="jam">\${ic('cal')}<span id="jam">\${jamText()}</span></span></div><div class="fig2" id="hero"></div></section>
+ return \`<section class="card hello"><div class="trk" id="trk"><div class="sl"><div class="tx"><h2>Assalamu’alaikum, \${adm?'Admin':'Jamaah'} 👋</h2><p>Selamat datang di Sistem Informasi<br>Musholla Daruttaqwa</p>
+   <span class="jam">\${ic('cal')}<span id="jam">\${jamText()}</span></span></div><div class="fig2" id="hero"></div></div>\${slideKegiatan()}</div><div class="sdots" id="sdots"></div></section>
   <div class="stats">\${kartu}</div>
   <div class="hgrid">
    <section class="card"><div class="crow"><h3>\${ic('cal')}Menu Utama</h3></div><div class="tiles">\${tiles}</div></section>
@@ -1182,7 +1230,7 @@ function render(){
  view.dataset.id=r.id;
  const V={beranda:viewBeranda,yayasan:viewYayasan,kegiatan:viewKegiatan,'keuangan-ringkasan':viewRingkasan,keuangan:viewKeuangan,anggota:viewAnggota,laporan:viewLaporan,dokumen:viewDokumen,pengaturan:viewPengaturan};
  view.innerHTML=ORD.includes(r.id)?viewStrukturX(D.find(d=>d.id===r.id)):(V[r.id]||viewBeranda)();
- if(r.id==='beranda'&&$('hero'))$('hero').innerHTML=$('tpl-hero').innerHTML;
+ if(r.id==='beranda')document.querySelectorAll('#hero,.hfill').forEach(h=>{h.innerHTML=$('tpl-hero').innerHTML});mulaiSlider();
  FOTO=[];
 }
 function tutupPop(){document.querySelectorAll('.pop.on').forEach(p=>p.classList.remove('on'));$('bell').setAttribute('aria-expanded','false');$('usr').setAttribute('aria-expanded','false')}
