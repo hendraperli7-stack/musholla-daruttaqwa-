@@ -476,7 +476,13 @@ const D=[
   ['Informasi & Koordinasi','Menerima berita duka, menghubungi pengurus, menginformasikan kepada warga, dan mengkoordinasikan kebutuhan pengurusan jenazah',2,['Heri','']]],
  tugas:['Pengurus jenazah bertugas memandikan, mengkafani, dan membantu proses pemulasaraan jenazah',
   'Petugas laki-laki menangani jenazah laki-laki, petugas perempuan menangani jenazah perempuan',
-  'Fardu Kifayah merupakan tanggung jawab bersama dalam membantu pengurusan jenazah warga, mulai dari pemulasaraan sampai pemakaman']}
+  'Fardu Kifayah merupakan tanggung jawab bersama dalam membantu pengurusan jenazah warga, mulai dari pemulasaraan sampai pemakaman']},
+{id:'kerukunan',tab:'Anggota Kerukunan',judul:'Anggota Kerukunan',sub:'Kerukunan warga dengan kas tersendiri, terpisah dari kas lainnya. Berisi data anggota, anggota yang sudah wafat, kas terkumpul, kas keluar, dan simpanan kas.',
+ atas:[['Pelindung / Pembina','Ketua RT / Tokoh Masyarakat',2]],
+ inti:[['Ketua Kerukunan','Memimpin dan mengkoordinasikan kerukunan',1],['Wakil Ketua','Membantu dan menggantikan Ketua apabila berhalangan',1]],
+ adm:[['Sekretaris','Pendataan anggota dan administrasi',1],['Bendahara','Mengelola kas kerukunan dan membuat laporan',1]],
+ seksi:[],
+ tugas:['Mendata anggota kerukunan, termasuk anggota yang sudah wafat','Mengelola kas kerukunan secara terpisah dan terbuka','Melaporkan kas terkumpul, kas keluar, dan simpanan kas kepada anggota']}
 ];
 
 const KAT={
@@ -490,10 +496,12 @@ const KAT={
   keluar:['Honor guru / ustadz','Konsumsi pengajian','Kitab & perlengkapan','TPA / TPQ','Lainnya']},
  tpa:{masuk:['Infaq / SPP santri','Pendaftaran santri baru','Donatur','Lainnya'],
   keluar:['Honor ustadz / ustadzah','Buku Iqro & Al-Qur\\'an','Wisuda / khataman santri','Hadiah & kegiatan santri','Perlengkapan belajar','Lainnya']},
+ kerukunan:{masuk:['Iuran anggota kerukunan','Sumbangan','Donatur','Lainnya'],
+  keluar:['Santunan duka','Santunan sakit','Perlengkapan','Kegiatan kerukunan','Lainnya']},
  'fardu-kifayah':{masuk:['Iuran anggota','Sumbangan duka','Kas kerukunan','Lainnya'],
   keluar:['Kain kafan & perlengkapan jenazah','Pemakaman / liang lahat','Santunan keluarga duka','Peralatan (keranda, papan)','Lainnya']}};
 const KAS={pengurus:'Kas Pengurus Musholla',pembangunan:'Kas Panitia Pembangunan',phbi:'Kas Panitia PHBI',
- pengajian:'Kas Majelis Pengajian',tpa:'Kas TPA Daruttaqwa','fardu-kifayah':'Kas Fardu Kifayah'};
+ pengajian:'Kas Majelis Pengajian',tpa:'Kas TPA Daruttaqwa','fardu-kifayah':'Kas Fardu Kifayah',kerukunan:'Kas Anggota Kerukunan'};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const rp=n=>(n<0?'−':'')+'Rp '+Math.abs(Math.round(n||0)).toLocaleString('id-ID');
@@ -518,7 +526,7 @@ async function load(){
  try{const j=await api('/api/data');SRV=j.struktur||{};LAP=j.laporan||[];KEG=j.kegiatan||[];SET=j.setelan||{};KKN=j.jumlahKK||0;SANN=j.jumlahSantri||0;online=true;err=''}
  catch(e){online=false;err=e.message}
  render();
- if(isAdm()){loadAnggota();loadDok();loadSantri()}
+ if(isAdm()){loadAnggota();loadDok();loadSantri();loadKerukunan()}
 }
 const say=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>t.classList.remove('on'),2200)};
 
@@ -761,9 +769,9 @@ const IC={
  build:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>'
 };
 const ic=(n,c='')=>\`<svg class="ic \${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">\${IC[n]||''}</svg>\`;
-const LBL={pengurus:'Pengurus Musholla',pembangunan:'Panitia Pembangunan',phbi:'Panitia PHBI',pengajian:'Majelis Pengajian','fardu-kifayah':'Fardu Kifayah',tpa:'TPA Daruttaqwa'};
-const ORD=['pengurus','pembangunan','phbi','pengajian','fardu-kifayah','tpa'];
-const TIL={pengurus:'mosque',pembangunan:'bricks',phbi:'clip',pengajian:'book',tpa:'book','fardu-kifayah':'heart'};
+const LBL={pengurus:'Pengurus Musholla',pembangunan:'Panitia Pembangunan',phbi:'Panitia PHBI',pengajian:'Majelis Pengajian','fardu-kifayah':'Fardu Kifayah',tpa:'TPA Daruttaqwa',kerukunan:'Anggota Kerukunan'};
+const ORD=['pengurus','pembangunan','phbi','pengajian','fardu-kifayah','tpa','kerukunan'];
+const TIL={pengurus:'mosque',pembangunan:'bricks',phbi:'clip',pengajian:'book',tpa:'book','fardu-kifayah':'heart',kerukunan:'users'};
 const KKAT=['Pengajian','PHBI','Pembangunan','TPA','Fardu Kifayah','Rapat','Lainnya'];
 const JENIS_DOK=['Surat masuk','Surat keluar','Proposal','SK / Keputusan','Notulen rapat','Lainnya'];
 const DEF={nama:'Yayasan Nur Asyifa Basirih Hilir',alamat:'RT 12 RW 03, Basirih Hilir',email:'musholladaruttaqwabasirihhilir@gmail.com',telepon:'',tentang:'',santri:0,progres:0};
@@ -1036,7 +1044,7 @@ function viewSantri(){
  <div class="filt"><label style="flex:1 1 220px">Cari santri<input class="f" id="sq" value="\${esc(SQ)}" placeholder="Nama santri, wali, kelas…"></label></div>
  <div id="slist">\${santriList()}</div></div>\`;
 }
-const viewStrukturX=d=>viewStruktur(d)+(d.id==='fardu-kifayah'?\`<div id="daftar" style="margin-top:36px">\${viewAnggota()}</div>\`:d.id==='tpa'?viewSantri():'');
+const viewStrukturX=d=>viewStruktur(d)+(d.id==='fardu-kifayah'?\`<div id="daftar" style="margin-top:36px">\${viewAnggota()}</div>\`:d.id==='tpa'?viewSantri():d.id==='kerukunan'?\`<div id="daftar" style="margin-top:36px">\${viewKerukunan()}</div>\`:'');
 
 view.addEventListener('input',e=>{const i=e.target;
  if(i.dataset.k){const d=D.find(x=>x.id===view.dataset.id),[,j]=i.dataset.k.split('|'),p=allPos(d).find(p=>p[0]===j);
@@ -1151,6 +1159,87 @@ $('view').addEventListener('click',async e=>{const t=e.target.closest('button');
  catch(er){say(er.message);t.disabled=false;t.textContent='Catat iuran ke kas';if(er.status===401)logout()}
 });
 
+/* ---------- anggota kerukunan (kas tersendiri) ---------- */
+let KRK=null,KRKerr='',KRQ='',KRTAB='aktif',KEDITK=null,KBTX='',KBOPEN=false;
+async function loadKerukunan(){if(!isAdm())return;
+ try{const j=await api('/api/kerukunan');KRK=j.kerukunan||[];KRKerr=''}
+ catch(e){KRKerr=e.message;if(e.status===401){logout();return}}
+ if(view.dataset.id==='kerukunan')render()}
+const krAll=()=>(KRK||[]).slice().sort((a,b)=>a.nama.localeCompare(b.nama,'id'));
+function krKas(){const a=LAP.filter(x=>unitOf(x)==='kerukunan'),m=total(a,'masuk'),k=total(a,'keluar');return {m,k,s:m-k}}
+function krList(){
+ const wafat=KRTAB==='wafat',all=krAll().filter(x=>!!x.wafat===wafat),q=KRQ.trim().toLowerCase();
+ const list=q?all.filter(x=>(x.nama+' '+(x.alamat||'')+' '+(x.keterangan||'')).toLowerCase().includes(q)):all;
+ if(!list.length)return \`<div class="empty">\${all.length?'Tidak ada nama yang cocok.':wafat?'Belum ada anggota yang wafat.':'Belum ada anggota. Isi formulir atau tempel daftar di atas.'}</div>\`;
+ return \`<table class="tbl stack"><thead><tr><th>No</th><th>Nama</th><th>Alamat</th><th class="r">Iuran</th><th>\${wafat?'Tanggal wafat':'Tgl daftar'}</th><th>Aksi</th></tr></thead><tbody>
+ \${list.map((x,i)=>\`<tr><td data-l="No">\${i+1}</td><td data-l="Nama"><b>\${esc(x.nama)}</b>\${x.keterangan?\`<br><small>\${esc(x.keterangan)}</small>\`:''}</td>
+  <td data-l="Alamat">\${esc(x.alamat||'-')}</td><td data-l="Iuran" class="r">\${x.iuran?rp(x.iuran):'-'}</td>
+  <td data-l="\${wafat?'Tanggal wafat':'Tgl daftar'}">\${esc(tglNum(wafat?(x.tglWafat||x.tanggal):x.tanggal))}</td>
+  <td data-l="Aksi"><div class="acts"><button class="mini" data-kredit="\${esc(x.id)}">Ubah</button>
+  <button class="mini" data-krwf="\${esc(x.id)}">\${wafat?'Aktifkan lagi':'Tandai wafat'}</button>
+  <button class="mini del" data-krdel="\${esc(x.id)}">Hapus</button></div></td></tr>\`).join('')}</tbody></table>\`;
+}
+function krBulkPrev(){const d=bacaMasal(KBTX);
+ if(!d.length)return '<p class="note" style="margin:8px 0 0">Belum ada baris yang terbaca.</p>';
+ return \`<p class="note" style="margin:8px 0">Terbaca <b>\${d.length}</b> nama, total iuran <b>\${rp(d.reduce((s,x)=>s+x.iuran,0))}</b>.</p>\`}
+function viewKerukunan(){
+ const kas=krKas();
+ const stat=(l,v,c)=>\`<div class="stat"><small>\${l}</small><b class="\${c||''}">\${v}</b></div>\`;
+ const kasHtml=\`\${stat('Kas terkumpul',rp(kas.m),'v-in')}\${stat('Kas keluar',rp(kas.k),'v-out')}\${stat('Simpanan kas',rp(kas.s))}\`;
+ const head=\`<div class="head"><div><h2>Anggota Kerukunan</h2><p class="sub">Data anggota dan kas kerukunan. Kas ini tersendiri dan tidak digabung dengan kas lain. Daftar anggota hanya bisa dibuka pengurus.</p></div>
+ <div class="tools"><a class="btn pri" href="#keuangan-kerukunan">Buka kas kerukunan</a></div></div>\`;
+ if(!isAdm())return head+\`<div class="sum">\${kasHtml}</div><div class="empty lock">Daftar anggota dan anggota wafat berisi data pribadi warga, jadi hanya pengurus yang bisa membukanya.<br><br><button class="pri" id="alogin">Masuk pengurus</button></div>\`;
+ if(!KRK)return head+\`<div class="sum">\${kasHtml}</div><div class="empty">\${KRKerr?esc(KRKerr):'Memuat daftar anggota…'}</div>\`;
+ const all=krAll(),aktif=all.filter(x=>!x.wafat),wf=all.filter(x=>x.wafat),e=KEDITK&&all.find(x=>x.id===KEDITK);
+ return head+\`<div class="sum"><div class="stat big"><small>Anggota aktif</small><b>\${aktif.length} orang</b></div>
+  \${stat('Anggota wafat',wf.length+' orang')}\${kasHtml}</div>
+ <form class="form" id="krf"><h3>\${e?'Ubah data anggota':'Tambah anggota kerukunan'}</h3>
+  <label><span>Nama</span><input class="f" id="krnm" maxlength="100" value="\${esc(e?e.nama:'')}" required></label>
+  <label><span>Alamat</span><input class="f" id="kral" maxlength="100" value="\${esc(e?e.alamat||'':'')}"></label>
+  <div class="row2"><label><span>Tanggal daftar</span><input class="f" type="date" id="krtg" value="\${esc(e?e.tanggal:today())}"></label>
+  <label><span>Iuran (Rp)</span><input class="f" id="kriu" inputmode="numeric" value="\${e&&e.iuran?(+e.iuran).toLocaleString('id-ID'):''}"></label></div>
+  <label><span>Keterangan (opsional)</span><input class="f" id="krkt" maxlength="200" value="\${esc(e?e.keterangan||'':'')}"></label>
+  \${e?\`<div class="row2"><label class="chk"><input type="checkbox" id="krwf"\${e.wafat?' checked':''}> Sudah wafat</label>
+  <label><span>Tanggal wafat</span><input class="f" type="date" id="krwt" value="\${esc(e.tglWafat||today())}"></label></div>\`:''}
+  <div class="tools" style="margin-top:14px"><button class="pri" type="submit" id="krsub">\${e?'Simpan perubahan':'Simpan anggota'}</button>\${e?'<button type="button" id="krbatal">Batal</button>':''}</div></form>
+ <details class="form" id="krbulk"\${KBOPEN?' open':''}><summary style="cursor:pointer;font-weight:700">Tambah banyak sekaligus (tempel daftar)</summary>
+  <p class="note" style="margin:10px 0">Satu baris satu orang: <b>Nama ; Alamat ; Masa ; Jumlah</b> (alamat, masa, jumlah boleh kosong). Bisa salin dari Excel.</p>
+  <textarea class="f" id="krbtx" rows="7">\${esc(KBTX)}</textarea><div id="krbprev">\${krBulkPrev()}</div>
+  <div class="tools" style="margin-top:12px"><button class="pri" type="button" id="krbsimpan">Simpan semua</button></div></details>
+ <div class="tools" style="margin:18px 0 8px"><button class="\${KRTAB==='aktif'?'pri':''}" data-krtab="aktif">Anggota aktif (\${aktif.length})</button><button class="\${KRTAB==='wafat'?'pri':''}" data-krtab="wafat">Anggota wafat (\${wf.length})</button><button id="krcsv">Unduh CSV</button></div>
+ <div class="filt"><label style="flex:1 1 220px">Cari nama<input class="f" id="krq" value="\${esc(KRQ)}" placeholder="Nama atau alamat…"></label></div>
+ <div id="krlist">\${krList()}</div>\`;
+}
+$('view').addEventListener('input',e=>{const i=e.target;
+ if(i.id==='kriu'){const n=i.value.replace(/\\D/g,'');i.value=n?(+n).toLocaleString('id-ID'):''}
+ if(i.id==='krq'){KRQ=i.value;$('krlist').innerHTML=krList()}
+ if(i.id==='krbtx'){KBTX=i.value;$('krbprev').innerHTML=krBulkPrev()}});
+$('view').addEventListener('toggle',e=>{if(e.target.id==='krbulk')KBOPEN=e.target.open},true);
+$('view').addEventListener('submit',async e=>{if(e.target.id!=='krf')return;e.preventDefault();
+ const b=$('krsub');b.disabled=true;
+ const body={nama:$('krnm').value.trim(),alamat:$('kral').value.trim(),tanggal:$('krtg').value,iuran:+$('kriu').value.replace(/\\D/g,''),keterangan:$('krkt').value.trim()};
+ if(KEDITK){body.wafat=$('krwf').checked;body.tglWafat=$('krwt').value}
+ try{const j=await api('/api/kerukunan'+(KEDITK?'/'+encodeURIComponent(KEDITK):''),{method:KEDITK?'PUT':'POST',body:JSON.stringify(body)});
+  KRK=j.kerukunan;say(KEDITK?'Data diperbarui':'Anggota tersimpan');KEDITK=null;render()}
+ catch(er){say(er.message);b.disabled=false;if(er.status===401)logout()}});
+$('view').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ const set=async(id,body,msg)=>{try{const j=await api('/api/kerukunan/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify(body)});KRK=j.kerukunan;say(msg);render()}catch(er){say(er.message);t.disabled=false}};
+ if(t.dataset.krtab){KRTAB=t.dataset.krtab;render();return}
+ if(t.dataset.kredit){KEDITK=t.dataset.kredit;render();$('krf').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(t.id==='krbatal'){KEDITK=null;render();return}
+ if(t.dataset.krwf){const x=KRK.find(a=>a.id===t.dataset.krwf);t.disabled=true;
+  await set(x.id,x.wafat?{wafat:false}:{wafat:true,tglWafat:today()},x.wafat?'Anggota diaktifkan lagi':'Dipindah ke anggota wafat');return}
+ if(t.dataset.krdel){if(!t.dataset.c){t.dataset.c=1;t.textContent='Yakin? Tekan lagi';setTimeout(()=>{if(t.isConnected){delete t.dataset.c;t.textContent='Hapus'}},3000);return}
+  t.disabled=true;try{const j=await api('/api/kerukunan/'+encodeURIComponent(t.dataset.krdel),{method:'DELETE'});KRK=j.kerukunan;say('Anggota dihapus');render()}catch(er){say(er.message);t.disabled=false}return}
+ if(t.id==='krbsimpan'){const d=bacaMasal(KBTX);if(!d.length){say('Tempel dulu daftar namanya');return}
+  t.disabled=true;try{const j=await api('/api/kerukunan/massal',{method:'POST',body:JSON.stringify({tanggal:today(),lewati:true,daftar:d})});
+   KRK=j.kerukunan;KBTX='';say(\`\${j.tambah} anggota ditambahkan\`+(j.lewat?\`, \${j.lewat} dilewati\`:''));render()}catch(er){say(er.message);t.disabled=false}return}
+ if(t.id==='krcsv'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['No','Nama','Alamat','Iuran','Status','Tanggal wafat','Keterangan']].concat(krAll().map((x,i)=>[i+1,x.nama,x.alamat||'',x.iuran||'',x.wafat?'Wafat':'Aktif',x.wafat?tglNum(x.tglWafat||''):'',x.keterangan||'']));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\\r\\n')],{type:'text/csv'}));a.download='anggota-kerukunan.csv';
+  document.body.appendChild(a);a.click();a.remove()}
+});
+
 
 /* =================== rangka, menu, pencarian, notifikasi =================== */
 const SEMUA_HAL=['beranda','yayasan','kegiatan','keuangan','anggota','laporan','dokumen','pengaturan'];
@@ -1172,7 +1261,7 @@ function renderSide(r){
  <nav aria-label="Menu utama">
   \${A(r.id==='beranda','#beranda','home','Beranda')}
   <button class="nv \${inProf(r)&&!OPEN.profil?'on':''}" data-grp="profil" aria-expanded="\${OPEN.profil}">\${ic('idcard')}<span>Profil & Data</span>\${ic('chev','chev')}</button>
-  <div class="subnv" \${OPEN.profil?'':'hidden'}>\${sb('#yayasan','Yayasan',r.id==='yayasan')}\${['pengurus','pembangunan','phbi','pengajian','fardu-kifayah','tpa'].map(id=>sb('#'+id,LBL[id],r.id===id)).join('')}</div>
+  <div class="subnv" \${OPEN.profil?'':'hidden'}>\${sb('#yayasan','Yayasan',r.id==='yayasan')}\${ORD.map(id=>sb('#'+id,LBL[id],r.id===id)).join('')}</div>
   \${A(r.id==='kegiatan','#kegiatan','cal','Kegiatan & Jadwal')}
   <button class="nv \${inKeu(r)&&!OPEN.keu?'on':''}" data-grp="keu" aria-expanded="\${OPEN.keu}">\${ic('coins')}<span>Keuangan</span>\${ic('chev','chev')}</button>
   <div class="subnv" \${OPEN.keu?'':'hidden'}>\${sb('#keuangan','Ringkasan semua kas',r.id==='keuangan-ringkasan')}\${ORD.map(id=>sb('#keuangan-'+id,KAS[id],r.id==='keuangan'&&r.u===id)).join('')}</div>
@@ -1208,7 +1297,7 @@ function render(){
 function tutupPop(){document.querySelectorAll('.pop.on').forEach(p=>p.classList.remove('on'));$('bell').setAttribute('aria-expanded','false');$('usr').setAttribute('aria-expanded','false')}
 const tutupSide=()=>{$('side').classList.remove('open');$('scrim').classList.remove('on')};
 function bukaLogin(){tutupPop();tutupSide();$('pwerr').textContent='';$('pw').value='';$('lg').classList.add('on');$('pw').focus()}
-function logout(){PW='';try{sessionStorage.removeItem('mdt-admin')}catch(e){}W={};ANG=null;AEDIT=null;DOK=null;SAN=null;SEDIT=null;KEDIT=null;render()}
+function logout(){PW='';try{sessionStorage.removeItem('mdt-admin')}catch(e){}W={};ANG=null;AEDIT=null;DOK=null;SAN=null;KRK=null;SEDIT=null;KEDIT=null;render()}
 function aksiAkun(){tutupPop();tutupSide();if(isAdm()){logout();say('Anda sudah keluar')}else bukaLogin()}
 let ajak=null;
 const mandiri=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -1364,7 +1453,7 @@ view.addEventListener('click',async e=>{
 $('lgx').onclick=()=>$('lg').classList.remove('on');
 $('lgf').addEventListener('submit',async e=>{e.preventDefault();const old=PW;PW=$('pw').value;
  try{await api('/api/cek',{method:'POST'});try{sessionStorage.setItem('mdt-admin',PW)}catch(_){}
-  $('lg').classList.remove('on');say('Berhasil masuk');render();loadAnggota();loadDok();loadSantri()}
+  $('lg').classList.remove('on');say('Berhasil masuk');render();loadAnggota();loadDok();loadSantri();loadKerukunan()}
  catch(er){PW=old;$('pwerr').textContent=er.status===401?'Kata sandi salah':er.message}});
 const tutup=()=>{$('lb').classList.remove('on');$('lbimg').removeAttribute('src')};
 $('lb').addEventListener('click',e=>{if(e.target.id!=='lbimg')tutup()});
@@ -1374,6 +1463,7 @@ addEventListener('hashchange',()=>{const r=route();
  tutupSide();tutupPop();render();scrollTo(0,0);
  if((r.id==='anggota'||r.id==='fardu-kifayah')&&isAdm()&&!ANG)loadAnggota();
  if(r.id==='tpa'&&isAdm()&&!SAN)loadSantri();
+ if(r.id==='kerukunan'&&isAdm()&&!KRK)loadKerukunan();
  if(r.id==='dokumen'&&isAdm()&&!DOK)loadDok()});
 
 /* ---------- pasang sebagai aplikasi & mulai ---------- */
@@ -2070,6 +2160,7 @@ export default {
           kegiatan: await ambil(env, "kegiatan", []),
           setelan: await ambil(env, "setelan", {}),
           anggota: await ambil(env, "anggota", []),
+          kerukunan: await ambil(env, "kerukunan", []),
           santri: await ambil(env, "santri", []),
           dokumen: await ambil(env, "dokumen", [])
         });
@@ -2131,6 +2222,66 @@ export default {
         const sisa = laporan.filter((x) => x.id !== id);
         await env.DATA.put("laporan", JSON.stringify(sisa));
         return json({ ok: true, laporan: sisa });
+      }
+
+      // ---- anggota kerukunan (khusus pengurus) ----
+      if (path === "/api/kerukunan" && method === "GET") {
+        return json({ kerukunan: await ambil(env, "kerukunan", []) });
+      }
+      if (path === "/api/kerukunan/massal" && method === "POST") {
+        const b = await request.json();
+        const daftar = Array.isArray(b.daftar) ? b.daftar.slice(0, 500) : [];
+        if (!daftar.length) return json({ error: "Daftar kosong" }, 400);
+        const k = await ambil(env, "kerukunan", []);
+        const ada = new Set(k.map((a) => a.nama.trim().toLowerCase()));
+        const tgl = tglValid(b.tanggal);
+        let tambah = 0, lewat = 0;
+        for (const d of daftar) {
+          const nama = teks(d && d.nama, 100);
+          if (!nama) continue;
+          if (b.lewati && ada.has(nama.toLowerCase())) { lewat++; continue; }
+          ada.add(nama.toLowerCase());
+          k.push({ id: crypto.randomUUID(), tanggal: tgl, nama, alamat: teks(d.alamat, 100), iuran: Math.max(0, Math.round(Number(d.iuran) || 0)), keterangan: "", wafat: false, tglWafat: "", dibuat: new Date().toISOString() });
+          tambah++;
+        }
+        await env.DATA.put("kerukunan", JSON.stringify(k));
+        return json({ ok: true, kerukunan: k, tambah, lewat });
+      }
+      if (path === "/api/kerukunan" && method === "POST") {
+        const b = await request.json();
+        const nama = teks(b.nama, 100);
+        if (!nama) return json({ error: "Nama wajib diisi" }, 400);
+        const k = await ambil(env, "kerukunan", []);
+        k.push({ id: crypto.randomUUID(), tanggal: tglValid(b.tanggal), nama, alamat: teks(b.alamat, 100), iuran: Math.max(0, Math.round(Number(b.iuran) || 0)), keterangan: teks(b.keterangan, 200), wafat: false, tglWafat: "", dibuat: new Date().toISOString() });
+        await env.DATA.put("kerukunan", JSON.stringify(k));
+        return json({ ok: true, kerukunan: k });
+      }
+      if (path.startsWith("/api/kerukunan/") && method === "PUT") {
+        const id = decodeURIComponent(path.slice(15));
+        const b = await request.json();
+        const k = await ambil(env, "kerukunan", []);
+        const x = k.find((a) => a.id === id);
+        if (!x) return json({ error: "Anggota tidak ditemukan" }, 404);
+        if (b.nama !== undefined) {
+          const nama = teks(b.nama, 100);
+          if (!nama) return json({ error: "Nama wajib diisi" }, 400);
+          x.nama = nama; x.alamat = teks(b.alamat, 100); x.tanggal = tglValid(b.tanggal);
+          x.iuran = Math.max(0, Math.round(Number(b.iuran) || 0)); x.keterangan = teks(b.keterangan, 200);
+        }
+        if (b.wafat !== undefined) {
+          x.wafat = Boolean(b.wafat);
+          x.tglWafat = x.wafat ? tglValid(b.tglWafat) : "";
+        }
+        await env.DATA.put("kerukunan", JSON.stringify(k));
+        return json({ ok: true, kerukunan: k });
+      }
+      if (path.startsWith("/api/kerukunan/") && method === "DELETE") {
+        const id = decodeURIComponent(path.slice(15));
+        const k = await ambil(env, "kerukunan", []);
+        if (!k.some((a) => a.id === id)) return json({ error: "Anggota tidak ditemukan" }, 404);
+        const sisa = k.filter((a) => a.id !== id);
+        await env.DATA.put("kerukunan", JSON.stringify(sisa));
+        return json({ ok: true, kerukunan: sisa });
       }
 
       // ---- daftar anggota (khusus pengurus, berisi foto KK) ----
