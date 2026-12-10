@@ -2233,14 +2233,16 @@ export default {
         const daftar = Array.isArray(b.daftar) ? b.daftar.slice(0, 500) : [];
         if (!daftar.length) return json({ error: "Daftar kosong" }, 400);
         const k = await ambil(env, "kerukunan", []);
-        const ada = new Set(k.map((a) => a.nama.trim().toLowerCase()));
+        const kunci = (n, al) => (n + "|" + (al || "")).trim().toLowerCase();
+        const ada = new Set(k.map((a) => kunci(a.nama, a.alamat)));
         const tgl = tglValid(b.tanggal);
         let tambah = 0, lewat = 0;
         for (const d of daftar) {
           const nama = teks(d && d.nama, 100);
           if (!nama) continue;
-          if (b.lewati && ada.has(nama.toLowerCase())) { lewat++; continue; }
-          ada.add(nama.toLowerCase());
+          const kk = kunci(nama, teks(d.alamat, 100));
+          if (b.lewati && ada.has(kk)) { lewat++; continue; }
+          ada.add(kk);
           k.push({ id: crypto.randomUUID(), tanggal: tgl, nama, alamat: teks(d.alamat, 100), iuran: Math.max(0, Math.round(Number(d.iuran) || 0)), keterangan: "", wafat: false, tglWafat: "", dibuat: new Date().toISOString() });
           tambah++;
         }
