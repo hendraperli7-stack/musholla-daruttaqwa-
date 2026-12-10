@@ -303,6 +303,12 @@ a.btn.mini{min-height:36px;padding:0 12px;font-size:14px}
 .chk{display:flex;align-items:center;gap:8px;margin:6px 0 10px;font-size:14px}
 .chk input{width:20px;height:20px}
 
+.pasang{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:14px 16px;flex-wrap:wrap}
+.pasang .bx{width:42px;height:42px;flex:none}
+.pasang small{display:block;opacity:.75}
+.pasang .mini{padding:6px 10px}
+@media(display-mode:standalone){.pasang{display:none}}
+
 </style>
 </head>
 <body>
@@ -787,6 +793,7 @@ const salin=async t=>{try{await navigator.clipboard.writeText(t);say('Disalin, s
 const kunciAdm=(judul,teks)=>\`<div class="page-h"><div><h2>\${esc(judul)}</h2></div></div><div class="empty lock">\${esc(teks)}<br><br><button class="pri" id="alogin">Masuk pengurus</button></div>\`;
 
 /* ---------- beranda ---------- */
+const pasTutup=()=>{try{return localStorage.getItem('mdt-pasang')==='1'}catch(e){return false}};
 function viewBeranda(){
  const s=S(),now=today(),adm=isAdm();
  const masuk=total(LAP,'masuk'),keluar=total(LAP,'keluar');
@@ -812,7 +819,8 @@ function viewBeranda(){
   <td data-l="Pemasukan" class="r">\${x.jenis==='masuk'?(+x.jumlah).toLocaleString('id-ID'):'-'}</td><td data-l="Pengeluaran" class="r">\${x.jenis==='keluar'?(+x.jumlah).toLocaleString('id-ID'):'-'}</td>
   <td data-l="Saldo" class="r"><b>\${x.saldo.toLocaleString('id-ID')}</b></td></tr>\`).join('')}</tbody></table>\`
   :\`<div class="empty">Belum ada laporan keuangan.\${adm?'<br><br><a class="btn" href="#keuangan">Isi laporan keuangan</a>':''}</div>\`;
- return \`<section class="card hello"><div class="tx"><h2>Assalamu’alaikum, \${adm?'Admin':'Jamaah'} 👋</h2><p>Selamat datang di Sistem Informasi<br>Musholla Daruttaqwa</p>
+ const pas=(!mandiri()&&!pasTutup())?\`<section class="card pasang"><span class="bx" style="background:linear-gradient(135deg,#27b86b,#128a4b)">\${ic('doc')}</span><div style="flex:1"><b>Pasang aplikasi di layar HP</b><small>Buka lebih cepat dari ikon, tanpa mengetik alamat.</small></div><button class="pri" data-pasang="1">Pasang</button><button class="mini" id="pasx" aria-label="Tutup">×</button></section>\`:'';
+ return pas+\`<section class="card hello"><div class="tx"><h2>Assalamu’alaikum, \${adm?'Admin':'Jamaah'} 👋</h2><p>Selamat datang di Sistem Informasi<br>Musholla Daruttaqwa</p>
    <span class="jam">\${ic('cal')}<span id="jam">\${jamText()}</span></span></div><div class="fig2" id="hero"></div></section>
   <div class="stats">\${kartu}</div>
   <div class="hgrid">
@@ -1331,6 +1339,7 @@ view.addEventListener('click',async e=>{
   salin(\`*\${k.judul}*\\n\${HARI[new Date(k.tanggal+'T00:00').getDay()]}, \${tglID(k.tanggal)}\${k.jam?' pukul '+k.jam:''}\\n\${k.tempat||'Musholla Daruttaqwa'}\${k.pemateri?'\\nPemateri: '+k.pemateri:''}\${k.catatan?'\\n'+k.catatan:''}\${k.poster?'\\n\\nPoster undangan: '+location.origin+posterUrl(k):''}\\n\\nMusholla Daruttaqwa Basirih Hilir\`);return}
  if(t.id==='ycopy'){const s=S();salin(\`*\${s.nama}*\\n\${s.alamat}\\nEmail: \${s.email}\${s.telepon?'\\nTelepon: '+s.telepon:''}\${s.tentang?'\\n\\n'+s.tentang:''}\`);return}
  if(t.dataset.tema){terapkanTema(t.dataset.tema);render();return}
+ if(t.id==='pasx'){try{localStorage.setItem('mdt-pasang','1')}catch(e){}render();return}
  if(t.dataset.pasang){pasangApp();return}
  if(t.id==='akun'){aksiAkun();return}
  if(t.id==='lprint'){window.print();return}
@@ -1723,14 +1732,17 @@ const MANIFEST = {
   short_name: "Daruttaqwa",
   description: "Sistem informasi Musholla Daruttaqwa Basirih Hilir",
   lang: "id",
+  id: "/",
   start_url: "/",
   scope: "/",
+  orientation: "portrait",
+  categories: ["education", "lifestyle"],
   display: "standalone",
   background_color: "#0d4a33",
   theme_color: "#0d4a33",
   icons: [
-    { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
-    { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+    { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" }
   ]
 };
 
